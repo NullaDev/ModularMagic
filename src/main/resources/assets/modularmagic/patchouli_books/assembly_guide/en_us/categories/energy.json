@@ -1,6 +1,6 @@
 {
   "name": "Aether",
-  "description": "Gather, store and carry aether from your workshop to your wand.",
+  "description": "Store and carry aether, supplying the workshop and the spells you take with you.",
   "icon": "modularmagic:aether_tank",
   "sortnum": 1
 }

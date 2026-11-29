@@ -1,5 +1,5 @@
 {
-  "name": "第一枚会响的宝石",
+  "name": "初次施法",
   "icon": "modularmagic:root_instant",
   "category": "modularmagic:editor",
   "sortnum": 0,
@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "听见它",
-      "text": "流水、火焰和音符盒里都藏着规则。我想先借来最温和的一条：让宝石响一声。$(br2)从工作台学会装配常识，再读懂音符盒的纹样。把$(l)瞬发核心、自身位置与声音节点$()刻出来。"
+      "text": "流水、火焰和音符盒里都藏着规则。我想先借来最温和的一条：让宝石响一声。$(br2)从工作台学会装配常识，再读懂音符盒的纹样。把$(l)瞬发核心、自身位置与声音节点$()雕刻出来。"
     },
     {
       "type": "patchouli:spotlight",

@@ -38,6 +38,7 @@ public enum AetherBlockProvider implements IBlockComponentProvider, IServerDataP
         if (data.contains("Production")) tooltip.add(text("production",AetherNumbers.format(data.getDouble("Production"))));
         tooltip.add(text("bandwidth",AetherNumbers.format(data.getLong("Bandwidth"))));
         if (data.contains("Range")) tooltip.add(text("range",data.getInt("Range")));
+        if(data.contains("WardUpkeep"))tooltip.add(text("ward_upkeep",data.getLong("WardUpkeep")));
         if(data.contains("LosslessDistance"))tooltip.add(text("lossless_distance",number(data.getDouble("LosslessDistance"))));
         if (data.contains("Target")) tooltip.add(text("target",BlockPos.of(data.getLong("Target")).toShortString()));
         if (data.getLong("InFlight")>0) tooltip.add(text("in_flight",AetherNumbers.format(data.getLong("InFlight"))));

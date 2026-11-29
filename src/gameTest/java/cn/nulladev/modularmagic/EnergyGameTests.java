@@ -17,6 +17,22 @@ import java.util.*;
 @PrefixGameTestTemplate(false)
 public final class EnergyGameTests {
     private static final long U=ManaStorage.SCALE;
+    @GameTest(template="empty",batch="energy")
+    public static void reservoirUsesLiveFragmentsInsteadOfPortableContainers(GameTestHelper h){
+        var recipe=(net.minecraft.world.item.crafting.CraftingRecipe)h.getLevel().getRecipeManager().byKey(ModularMagic.id("aether_tank")).orElseThrow().value();
+        var grid=NonNullList.withSize(9,ItemStack.EMPTY);
+        for(int slot:new int[]{0,2,6,8})grid.set(slot,new ItemStack(Items.COPPER_INGOT));
+        for(int slot:new int[]{1,3,5})grid.set(slot,cn.nulladev.modularmagic.crafting.ArtificeContent.GLASS.toStack());
+        grid.set(7,cn.nulladev.modularmagic.crafting.ArtificeContent.PLATES.get("K03").toStack());
+        for(boolean stable:new boolean[]{false,true}){
+            grid.set(4,AetherShardItem.create(stable,h.getLevel()));var input=net.minecraft.world.item.crafting.CraftingInput.of(3,3,grid);
+            h.assertTrue(recipe.matches(input,h.getLevel())&&recipe.assemble(input,h.getLevel().registryAccess()).is(EnergyContent.ITEMS.get(EnergyContent.Kind.TANK).get()),"Either live aether fragment crafts the reservoir");
+        }
+        grid.set(4,ModContent.MANA_CONTAINERS.get("mana_container_basic").toStack());
+        h.assertTrue(!recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3,3,grid),h.getLevel()),"A portable container is not a reservoir ingredient");
+        var expired=AetherShardItem.create(false,h.getLevel());var tag=EnergyLinkItem.data(expired);tag.putLong("AetherExpires",AetherShardItem.clock(h.getLevel()));EnergyLinkItem.data(expired,tag);grid.set(4,expired);
+        h.assertTrue(!recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3,3,grid),h.getLevel()),"Dissipated fragments cannot form a reservoir");h.succeed();
+    }
     private static EnergyBlockEntity device(GameTestHelper h,EnergyContent.Kind kind,int x,int y,int z) {
         var pos=h.absolutePos(new BlockPos(x,y,z));
         h.getLevel().setBlockAndUpdate(pos,EnergyContent.BLOCKS.get(kind).get().defaultBlockState());

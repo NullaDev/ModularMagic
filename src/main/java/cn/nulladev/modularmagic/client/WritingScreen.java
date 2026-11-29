@@ -34,6 +34,8 @@ public final class WritingScreen extends AbstractContainerScreen<WritingMenu> {
     private boolean awaiting, panning, advanced;
     private int fieldOffset;
     private float panX, panY = 12, zoom = DEFAULT_ZOOM;
+    private boolean importing;
+    private Component jsonNotice=Component.empty();
 
     private static final class Card {
         SpellDocument.Node node;
@@ -76,6 +78,11 @@ public final class WritingScreen extends AbstractContainerScreen<WritingMenu> {
         if (seenSnapshots != menu.snapshots()) {
             seenSnapshots = menu.snapshots();
             if (awaiting && menu.revision() > sentRevision) edits.clear();
+            if(importing){
+                jsonNotice=menu.status().isEmpty()?Component.translatable("gui.modularmagic.json.imported")
+                        :Component.translatable("gui.modularmagic.json.result",Component.translatable(menu.status()));
+                importing=false;
+            }
             awaiting = false;
             var document = menu.document();
             if (document == null) { selected = null; rootIdentity = null; edits.clear(); }
@@ -98,6 +105,13 @@ public final class WritingScreen extends AbstractContainerScreen<WritingMenu> {
         clearWidgets();
         fields.clear(); visibleFields.clear();
         referenceFields.clear();
+        addRenderableWidget(Button.builder(Component.literal("JSON"),b->{
+            try {
+                var copy=SpellDocument.fromJson(menu.document().toJson());
+                edits.forEach(copy::setParameters);
+                minecraft.setScreen(new SpellJsonScreen(this,copy.toJson(),menu.revision()));
+            }catch(RuntimeException e){jsonNotice=Component.translatable("gui.modularmagic.json.invalid");}
+        }).bounds(leftPos+8+canvasWidth()-44,topPos+5,44,16).build()).active=menu.document()!=null&&!awaiting;
         for (int i = 0; i < WritingMenu.REFERENCE_COUNT; i++) menu.reference(i, -1000, -1000, ItemStack.EMPTY);
         var help = addRenderableWidget(Button.builder(Component.literal("i"), b -> {})
                 .bounds(leftPos + imageWidth - 24, topPos + 5, 16, 16).build());
@@ -249,7 +263,11 @@ public final class WritingScreen extends AbstractContainerScreen<WritingMenu> {
     }
 
     @Override protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        g.drawString(font, title, 8, 7, 0xffe9e0ff, false);
+        g.drawString(font, font.plainSubstrByWidth(title.getString(),Math.max(0,canvasWidth()-48)), 8, 7, 0xffe9e0ff, false);
+        if(!jsonNotice.getString().isEmpty()){
+            g.fill(8,imageHeight-24,8+canvasWidth(),imageHeight-8,0xee0c101a);
+            g.drawString(font,font.plainSubstrByWidth(jsonNotice.getString(),canvasWidth()-8),12,imageHeight-20,0xffffd792,false);
+        }
         g.drawString(font, playerInventoryTitle, imageWidth - 178, imageHeight - 100, 0xffc4cfe2, false);
     }
 
@@ -332,6 +350,12 @@ public final class WritingScreen extends AbstractContainerScreen<WritingMenu> {
 
     private void send(String op, Card card) {
         sendCommand(op, card, null, false);
+    }
+    void importJson(String json,long expectedRevision){
+        if(awaiting||menu.document()==null)return;
+        sentRevision=expectedRevision;awaiting=true;importing=true;
+        PacketDistributor.sendToServer(new EditorNetworking.Import(menu.containerId,expectedRevision,json));
+        rebuildEditorWidgets();
     }
     private void sendCommand(String op, Card card, String referenceField, boolean clear) {
         if (awaiting || menu.document() == null) return;

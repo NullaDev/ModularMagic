@@ -1,7 +1,7 @@
 {
   "name": "会修补物质的光",
   "icon": "minecraft:experience_bottle",
-  "category": "modularmagic:energy",
+  "category": "modularmagic:misc",
   "pages": [
     {
       "type": "patchouli:text",

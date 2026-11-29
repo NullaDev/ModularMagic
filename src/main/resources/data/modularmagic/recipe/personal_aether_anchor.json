@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    " C ",
+    "RCR",
     "GEG",
     "NPN"
   ],
@@ -21,6 +21,9 @@
     },
     "P": {
       "item": "modularmagic:rune_plate_k26"
+    },
+    "R": {
+      "item": "minecraft:redstone"
     }
   },
   "result": {

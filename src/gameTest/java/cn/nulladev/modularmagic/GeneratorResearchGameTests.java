@@ -11,6 +11,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.item.*;
 import net.minecraft.world.entity.monster.ZombieVillager;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
@@ -21,6 +25,91 @@ import java.util.*;
 @PrefixGameTestTemplate(false)
 public final class GeneratorResearchGameTests{
     private static final long U=ManaStorage.SCALE;
+    @GameTest(template="empty",batch="generators") public static void anyEnchantmentAddsOneArmorBonusAndDurabilityStillMatters(GameTestHelper h){
+        var registry=h.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        var plain=new ItemStack(Items.IRON_CHESTPLATE);
+        h.assertTrue(GeneratorCatalog.armorYield(plain)==4000,"Plain iron chestplate keeps its base yield");
+        for(var key:List.of(Enchantments.PROTECTION,Enchantments.UNBREAKING,Enchantments.BINDING_CURSE)){
+            var stack=plain.copy();stack.enchant(registry.getOrThrow(key),1);
+            h.assertTrue(GeneratorCatalog.armorYield(stack)==4400,"Every enchantment, including curses, adds the same 10 percent");
+        }
+        var multiple=plain.copy();multiple.enchant(registry.getOrThrow(Enchantments.PROTECTION),4);multiple.enchant(registry.getOrThrow(Enchantments.UNBREAKING),3);
+        h.assertTrue(GeneratorCatalog.armorYield(multiple)==4400,"Levels and multiple enchantments never stack the bonus");
+        multiple.setDamageValue(multiple.getMaxDamage()/2);
+        h.assertTrue(GeneratorCatalog.armorYield(multiple)==2200,"The same bonus respects remaining durability");h.succeed();
+    }
+    @GameTest(template="empty",batch="generators") public static void equipmentScansAllStandsAndAlwaysRejectsNetheriteAndTurtleShells(GameTestHelper h){
+        var b=machine(h,"equipment");var level=h.getLevel();
+        var excluded=List.of(Items.NETHERITE_HELMET,Items.NETHERITE_CHESTPLATE,Items.NETHERITE_LEGGINGS,Items.NETHERITE_BOOTS,Items.TURTLE_HELMET);
+        var original=GeneratorCatalog.ARMOR_YIELDS.get();var configured=new ArrayList<String>(original);
+        for(var item:excluded)configured.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item)+"=999");
+        try{
+            GeneratorCatalog.ARMOR_YIELDS.set(configured);
+            for(var item:excluded)h.assertTrue(GeneratorCatalog.armorYield(new ItemStack(item))==0,"Forbidden armor stays rejected even in legacy/custom configs");
+            var rejected=new ArmorStand(level,b.getBlockPos().getX()+.5,b.getBlockPos().getY()+1,b.getBlockPos().getZ()+.5);
+            rejected.setItemSlot(EquipmentSlot.HEAD,new ItemStack(Items.TURTLE_HELMET));rejected.setItemSlot(EquipmentSlot.CHEST,new ItemStack(Items.NETHERITE_CHESTPLATE));level.addFreshEntity(rejected);
+            var outside=new ArmorStand(level,b.getBlockPos().getX()+3.5,b.getBlockPos().getY(),b.getBlockPos().getZ()+.5);
+            outside.setItemSlot(EquipmentSlot.CHEST,new ItemStack(Items.IRON_CHESTPLATE));level.addFreshEntity(outside);
+            b.generator.tick();h.assertTrue(b.energy==0&&!outside.getItemBySlot(EquipmentSlot.CHEST).isEmpty(),"Excluded and out-of-range armor is never consumed");
+            for(int i=0;i<2;i++){
+                var stand=new ArmorStand(level,b.getBlockPos().getX()+i+.5,b.getBlockPos().getY(),b.getBlockPos().getZ()+.5);
+                stand.setItemSlot(EquipmentSlot.CHEST,new ItemStack(Items.IRON_CHESTPLATE));level.addFreshEntity(stand);
+                b.generator.cooldown=0;b.generator.retry=0;b.generator.tick();
+                h.assertTrue(stand.getItemBySlot(EquipmentSlot.CHEST).isEmpty(),"Every nearby stand is eligible without binding");
+            }
+            h.assertTrue(b.energy==8000*U&&!rejected.getItemBySlot(EquipmentSlot.HEAD).isEmpty()&&!rejected.getItemBySlot(EquipmentSlot.CHEST).isEmpty(),"Only allowed armor contributes energy");
+        }finally{GeneratorCatalog.ARMOR_YIELDS.set(original);}
+        h.succeed();
+    }
+    @GameTest(template="empty",batch="generators") public static void enchantedArmorNeedsRoomForItsBonusAndHonorsPause(GameTestHelper h){
+        var b=machine(h,"equipment");var level=h.getLevel();
+        var stack=new ItemStack(Items.IRON_CHESTPLATE);stack.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.BINDING_CURSE),1);
+        var stand=new ArmorStand(level,b.getBlockPos().getX()+.5,b.getBlockPos().getY()+1,b.getBlockPos().getZ()+.5);stand.setItemSlot(EquipmentSlot.CHEST,stack);level.addFreshEntity(stand);
+        b.energy=b.capacity()-4000*U;b.generator.tick();
+        h.assertTrue(!stand.getItemBySlot(EquipmentSlot.CHEST).isEmpty()&&b.energy==b.capacity()-4000*U,"The base yield fitting is not enough when the enchanted bonus will not fit");
+        b.energy=0;b.outputPaused=true;b.generator.retry=0;b.generator.tick();h.assertTrue(!stand.getItemBySlot(EquipmentSlot.CHEST).isEmpty(),"Paused machines preserve enchanted armor");
+        b.outputPaused=false;b.generator.tick();h.assertTrue(stand.getItemBySlot(EquipmentSlot.CHEST).isEmpty()&&b.energy==4400*U,"An unbound cursed armor piece is consumed exactly once with its bonus");h.succeed();
+    }
+    @GameTest(template="empty",batch="generators") public static void musicScansUnboundJukeboxesAndHonorsRangeCapacityPauseAndCooldown(GameTestHelper h){
+        var b=machine(h,"music");var level=h.getLevel();
+        // Playing jukeboxes emit redstone; keep them away from the machine's pause input.
+        var first=b.getBlockPos().east(2);var second=b.getBlockPos().west(2);var outside=b.getBlockPos().east(3);
+        for(var p:List.of(first,second,outside)){level.setBlock(p,Blocks.JUKEBOX.defaultBlockState(),2);((JukeboxBlockEntity)level.getBlockEntity(p)).setItem(0,new ItemStack(Items.MUSIC_DISC_CAT));}
+        b.energy=b.capacity();b.generator.tick();b.energy=0;b.outputPaused=true;b.generator.tick();
+        h.assertTrue(!((JukeboxBlockEntity)level.getBlockEntity(first)).getItem(0).isEmpty()&&!((JukeboxBlockEntity)level.getBlockEntity(second)).getItem(0).isEmpty(),"Full or paused machines leave all records intact");
+        b.outputPaused=false;b.generator.tick();long value=b.generator.rule().yield(0)*U;
+        h.assertTrue(b.energy==value,"One unbound jukebox supplies exactly one record per cycle");b.generator.tick();h.assertTrue(b.energy==value,"Cooldown prevents immediate consumption of the other record");
+        b.generator.cooldown=0;b.generator.tick();h.assertTrue(b.energy==2*value,"The second unbound jukebox is discovered automatically");
+        h.assertTrue(((JukeboxBlockEntity)level.getBlockEntity(first)).getItem(0).isEmpty()&&((JukeboxBlockEntity)level.getBlockEntity(second)).getItem(0).isEmpty()&&!((JukeboxBlockEntity)level.getBlockEntity(outside)).getItem(0).isEmpty(),"In-range records are consumed and the out-of-range record remains");h.succeed();
+    }
+    @GameTest(template="empty",batch="generators") public static void lavaOnlyDrainsCauldronsBelowUnobstructedStalactites(GameTestHelper h){
+        var b=machine(h,"lava");var level=h.getLevel();
+        var source=b.getBlockPos().west();var pot=b.getBlockPos().east(3);
+        level.setBlock(source,Blocks.LAVA.defaultBlockState(),2);
+        level.setBlock(pot,Blocks.LAVA_CAULDRON.defaultBlockState(),2);
+        var tip=pot.above(2);
+        level.setBlock(tip.above(),Blocks.STONE.defaultBlockState(),2);
+        level.setBlock(tip,Blocks.POINTED_DRIPSTONE.defaultBlockState().setValue(PointedDripstoneBlock.TIP_DIRECTION,net.minecraft.core.Direction.UP),2);
+        b.generator.tick();
+        h.assertTrue(b.energy==0&&level.getBlockState(source).is(Blocks.LAVA)&&level.getBlockState(pot).is(Blocks.LAVA_CAULDRON),"Lava sources and pots below upward dripstone are ignored");
+        level.setBlock(tip,level.getBlockState(tip).setValue(PointedDripstoneBlock.TIP_DIRECTION,net.minecraft.core.Direction.DOWN),2);
+        level.setBlock(pot.above(),Blocks.STONE.defaultBlockState(),2);b.generator.retry=0;b.generator.tick();
+        h.assertTrue(b.energy==0&&level.getBlockState(pot).is(Blocks.LAVA_CAULDRON),"Blocked drip paths cannot supply the generator");
+        level.setBlock(pot.above(),Blocks.AIR.defaultBlockState(),2);b.generator.retry=0;b.generator.tick();
+        h.assertTrue(b.energy==b.generator.rule().yield(0)*U&&level.getBlockState(pot).is(Blocks.CAULDRON),"A pot three blocks away drains once in the expanded range");
+        h.assertTrue(level.getBlockState(source).is(Blocks.LAVA)&&level.getBlockState(tip).is(Blocks.POINTED_DRIPSTONE),"The source and dripstone remain intact");h.succeed();
+    }
+    @GameTest(template="empty",batch="generators") public static void lavaLeavesBareCauldronsAndHonorsCapacityAndPause(GameTestHelper h){
+        var b=machine(h,"lava");var level=h.getLevel();var pot=b.getBlockPos().east();
+        level.setBlock(pot,Blocks.LAVA_CAULDRON.defaultBlockState(),2);b.generator.tick();
+        h.assertTrue(b.energy==0&&level.getBlockState(pot).is(Blocks.LAVA_CAULDRON),"A full cauldron without dripstone is ignored");
+        level.setBlock(pot.above(2),Blocks.STONE.defaultBlockState(),2);
+        level.setBlock(pot.above(),Blocks.POINTED_DRIPSTONE.defaultBlockState().setValue(PointedDripstoneBlock.TIP_DIRECTION,net.minecraft.core.Direction.DOWN),2);
+        b.generator.retry=0;b.energy=b.capacity();b.generator.tick();
+        h.assertTrue(level.getBlockState(pot).is(Blocks.LAVA_CAULDRON),"Full generators leave lava in the cauldron");
+        b.energy=0;b.outputPaused=true;b.generator.tick();
+        h.assertTrue(b.energy==0&&level.getBlockState(pot).is(Blocks.LAVA_CAULDRON),"Paused generators leave lava in the cauldron");h.succeed();
+    }
     private static EnergyBlockEntity machine(GameTestHelper h,String id){var p=h.absolutePos(new BlockPos(2,2,2));h.getLevel().removeBlock(p,false);h.getLevel().setBlockAndUpdate(p,EnergyContent.BLOCKS.get(EnergyContent.Kind.GENERATOR).get().defaultBlockState());var b=(EnergyBlockEntity)h.getLevel().getBlockEntity(p);b.generator.ruleId=id;b.generator.cooldown=0;EnergyWorld.add(h.getLevel(),p);return b;}
     private static ItemEntity drop(GameTestHelper h,EnergyBlockEntity b,ItemStack stack){var p=b.getBlockPos().above().getCenter();var e=new ItemEntity(h.getLevel(),p.x,p.y,p.z,stack);e.setNoGravity(true);h.getLevel().addFreshEntity(e);return e;}
     private static ServerPlayer player(GameTestHelper h){var p=net.neoforged.neoforge.common.util.FakePlayerFactory.get(h.getLevel(),new com.mojang.authlib.GameProfile(UUID.randomUUID(),"RuneTester"));p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);p.getInventory().clearContent();p.setPos(h.absolutePos(new BlockPos(2,3,2)).getCenter());return p;}

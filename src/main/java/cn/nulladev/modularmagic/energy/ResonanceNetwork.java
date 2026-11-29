@@ -7,6 +7,22 @@ import java.util.UUID;
 
 /** Explicit single-parent forest. All traversal uses loaded block entities, never chunk loading. */
 public final class ResonanceNetwork {
+    /** Redstone shuts a connected branch down even when its appliances still have a buffer. */
+    public static boolean redstoneBlocked(EnergyBlockEntity node) {
+        if(node.kind().tank())return false;
+        if(node.getLevel()==null)return false;
+        if(node.getLevel().hasNeighborSignal(node.getBlockPos()))return true;
+        if(!(node.getLevel() instanceof ServerLevel level))return false;
+        var seen=new HashSet<UUID>();
+        while(node.resonanceParent!=null&&seen.add(node.identity)) {
+            var parent=EnergyWorld.device(level,node.resonanceParent);
+            if(parent==null||parent.kind()!=EnergyContent.Kind.RESONATOR||!isParent(parent,node)
+                    ||!parent.sameOwner(node)||parent.channel!=node.channel||!inRange(parent,node))return false;
+            if(level.hasNeighborSignal(parent.getBlockPos()))return true;
+            node=parent;
+        }
+        return false;
+    }
     public static boolean isParent(EnergyBlockEntity source,EnergyBlockEntity child) {
         return source.getBlockPos().equals(child.resonanceParent)&&source.identity.equals(child.resonanceParentIdentity);
     }

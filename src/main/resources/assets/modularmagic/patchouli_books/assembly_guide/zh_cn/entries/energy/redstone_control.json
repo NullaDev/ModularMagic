@@ -1,0 +1,42 @@
+{
+  "name": "红石控制",
+  "icon": "minecraft:redstone",
+  "category": "modularmagic:energy",
+  "sortnum": 18,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "让符文歇息",
+      "text": "红石也有自己的节律。我将它的信号引到符文旁，原本流转的微光便安静下来；信号退去，熟悉的纹样又继续展开。$(br2)让发射器、共鸣器或正在工作的器物$(l)收到红石信号，便能令它暂歇$()。撤去信号，工作便会继续，积蓄的以太与记住的去路都还在。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "让一条支路歇息",
+      "text": "把信号交给共鸣器，与它相连的一路器物也会歇息。灯中即使还存着微光，也会暂时熄灭；信号退去，便沿着原来的联系重新亮起。$(br2)储槽只负责收拢与流转微光。$(l)红石不会阻断它的收存、供能或容器充能。$()"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "借日光安排作息",
+      "text": "阳光传感器可以替我照看那道信号。让它保持通常的样子，接到晶灯或上游的共鸣器上：日光充足时，信号令符文歇息；夜色降临，信号散去，灯便重新亮起。$(br2)如此，归途在需要时有光，工坊里的其他支路也能照常忙碌。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "尚在途中的微光",
+      "text": "红石令发射器歇息时，尚在途中的微光会收回器物之中；已经抵达远处的积蓄，却仍留在那里。$(br2)因此，只停下发射器，远处的器物未必立即歇息。若想让它们一起停下，应把信号交给相连的共鸣支路，或交给器物本身。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "土地也会沉睡",
+      "text": "世界锚歇息时，留在土地上的印记也随之收回，不再消耗以太维持那份守望。若四下无人，也没有别的锚照看，这片土地便会沉睡，连阳光传感器也无从追随昼夜。$(br2)待你返回，让土地重新醒来，器物才会继续回应信号。若只是想让灯歇息、工坊继续运转，把信号交给共鸣器便好。"
+    },
+    {
+      "type": "patchouli:relations",
+      "entries": [
+        "modularmagic:energy/aether_resonator",
+        "modularmagic:energy/monster_ward_lamp",
+        "modularmagic:energy/creature_ward_lamp",
+        "modularmagic:energy/world_anchor"
+      ]
+    }
+  ]
+}

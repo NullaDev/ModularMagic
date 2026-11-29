@@ -1,0 +1,21 @@
+{
+  "name": "紫晶以太接收器",
+  "icon": "modularmagic:amethyst_aether_receiver",
+  "category": "modularmagic:energy",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "modularmagic:amethyst_aether_receiver",
+      "text": "一小片紫晶，也能听见我留在远处的水晶。有它相伴，淡紫色的微光便循着共鸣而来，流入随身的容器。$(br2)将接收器与以太容器一起放在背包或副手中，$(l)不必逐一调谐$()，它自己便能寻到附近属于你的共鸣。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "听得见的距离",
+      "text": "这份呼应能传到十六格之内，每秒最多带来五十份以太。水晶须仍与共鸣相连，也须有积蓄可送。$(br2)多带几枚，也不会让同一份呼应变得更强。若要走得更远，或借个人供能锚相伴，就该换用更精巧的随身以太接收器了。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "modularmagic:amethyst_aether_receiver"
+    }
+  ]
+}

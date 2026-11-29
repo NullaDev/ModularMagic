@@ -4,7 +4,7 @@
   "pattern": [
     "OGO",
     "EBE",
-    "OPO"
+    "RPR"
   ],
   "key": {
     "O": {
@@ -21,6 +21,9 @@
     },
     "P": {
       "item": "modularmagic:rune_plate_k27"
+    },
+    "R": {
+      "item": "minecraft:redstone"
     }
   },
   "result": {

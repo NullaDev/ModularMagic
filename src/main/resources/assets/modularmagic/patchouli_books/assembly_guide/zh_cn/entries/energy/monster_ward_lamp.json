@@ -1,0 +1,33 @@
+{
+  "name": "镇邪晶灯",
+  "icon": "modularmagic:monster_ward_lamp",
+  "category": "modularmagic:energy",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "modularmagic:monster_ward_lamp",
+      "text": "火把驱散眼前的黑暗，晶灯中的金色微光却能照看更远处的阴影。它亮起时，四周便不再有新的怪物悄然出现。$(br2)将以太送入灯芯，让符文替你守望这片地方。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "为灯芯留一缕光",
+      "text": "相邻的储槽、送来的射流，或已经接通的共鸣器，都能为灯供能。符文的约束可笼罩$(l)周围六十四格$()，越过墙壁，也延伸到高低不同的地方。$(br2)每秒需要两份以太维持。灯中留存的微光耗尽，它便熄灭，那份守望也会随之散去。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "已经来到灯下的生灵",
+      "text": "符文约束的是新生的怪物，已经来到灯下的并不会消失，也仍须留意从远处走来的身影。$(br2)饲养的动物仍能繁衍，刷怪笼与刷怪蛋也仍循着各自的召唤。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "modularmagic:monster_ward_lamp"
+    },
+    {
+      "type": "patchouli:relations",
+      "entries": [
+        "modularmagic:energy/redstone_control"
+      ],
+      "text": "循着红石的节律，也能安排器物的作息。"
+    }
+  ]
+}

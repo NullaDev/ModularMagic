@@ -40,7 +40,9 @@ public enum AetherItemProvider implements IEntityComponentProvider, IServerDataP
                 if(data.contains("Mana"))tooltip.add(text("core_cost",AetherNumbers.format(data.getLong("Mana")),number(data.getDouble("Focus"))));
                 else tooltip.add(text(data.getBoolean("Formed")?"core_unpriced":"core_unformed"));
             }
-            case "receiver" -> tooltip.add(text(data.getBoolean("Bound")?"receiver_bound":"receiver_unbound"));
+            case "receiver" -> {
+                if(!data.getBoolean("Automatic"))tooltip.add(text(data.getBoolean("Bound")?"receiver_bound":"receiver_unbound"));
+            }
             case "device" -> tooltip.add(data.getBoolean("Infinite")?text("infinite"):text("carried_energy",AetherNumbers.format(data.getLong("Stored"))));
         }
     }

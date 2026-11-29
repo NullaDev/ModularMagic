@@ -18,6 +18,13 @@
     {
       "type": "patchouli:crafting",
       "recipe": "modularmagic:world_anchor"
+    },
+    {
+      "type": "patchouli:relations",
+      "entries": [
+        "modularmagic:energy/redstone_control"
+      ],
+      "text": "循着红石的节律，也能安排器物的作息。"
     }
   ]
 }

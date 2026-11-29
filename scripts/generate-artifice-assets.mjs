@@ -1,3 +1,4 @@
+import {refineHandbook} from './handbook-prose.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {Pixels,png} from './generate-prototype-textures.mjs';
@@ -38,17 +39,17 @@ shaped('aether_disruptor',['CBC','GRG','CLC'],{C:V('copper_ingot'),B:V('bucket')
 shaped('mana_container_basic',[' C ','GBG',' P '],{C:V('copper_ingot'),G:M('aether_gem'),B:V('glass_bottle'),P:plate('K03')});
 shaped('mana_container_expanded',['GDG','CBC',' P '],{G:V('gold_ingot'),D:V('diamond'),C:M('aether_gem'),B:M('mana_container_basic'),P:plate('K30')});smith('mana_container_ultimate','mana_container_expanded');
 const portableUpgrade=read(data+'/recipe/mana_container_expanded.json');portableUpgrade.type='modularmagic:container_upgrade';recipe('mana_container_expanded',portableUpgrade);
-shaped('aether_tank',['CGC','GBG','CPC'],{C:V('copper_ingot'),G:M('aether_glass'),B:M('mana_container_basic'),P:plate('K03')});
+shaped('aether_tank',['CGC','GBG','CPC'],{C:V('copper_ingot'),G:M('aether_glass'),B:'#modularmagic:aether_fragments',P:plate('K03')});
 shaped('expanded_aether_tank',['GDG','GBG',' P '],{G:V('gold_ingot'),D:V('diamond'),B:M('aether_tank'),P:plate('K30')});smith('ultimate_aether_tank','expanded_aether_tank');
 shaped('aether_emitter',[' G ','CRC',' P '],{G:M('aether_gem'),C:V('copper_ingot'),R:V('redstone'),P:plate('K01')});
 shaped('expanded_aether_emitter',['GDG',' B ',' P '],{G:V('gold_ingot'),D:V('diamond'),B:M('aether_emitter'),P:plate('K30')});smith('ultimate_aether_emitter','expanded_aether_emitter');
 shaped('aether_condenser',['CGC','GBG',' P '],{C:V('copper_ingot'),G:M('aether_glass'),B:M('mana_container_basic'),P:plate('K23')});
 shaped('aether_crystallization_chamber',['QSQ','GBG',' P '],{Q:V('quartz'),S:V('nether_star'),G:M('aether_glass'),B:M('aether_condenser'),P:plate('K28')});
 shaped('aether_resonator',['AGA','CRC',' P '],{A:V('amethyst_block'),G:M('aether_gem'),C:M('aether_glass'),R:V('redstone'),P:plate('K25')});
-shaped('personal_aether_anchor',[' C ','GEG','NPN'],{G:M('aether_gem'),C:M('crystalline_aether_shard'),E:V('ender_chest'),N:V('netherite_scrap'),P:plate('K26')});
+shaped('personal_aether_anchor',['RCR','GEG','NPN'],{R:V('redstone'),G:M('aether_gem'),C:M('crystalline_aether_shard'),E:V('ender_chest'),N:V('netherite_scrap'),P:plate('K26')});
 shapeless('aether_receiver',[V('ender_pearl'),M('aether_gem'),V('amethyst_shard'),plate('K26')]);
 shapeless('interdimensional_lens',[V('ender_eye'),M('aether_gem'),V('dragon_breath'),V('popped_chorus_fruit'),plate('K29')]);
-shaped('world_anchor',['OGO','EBE','OPO'],{O:V('obsidian'),G:M('aether_gem'),E:V('ender_pearl'),B:M('mana_container_expanded'),P:plate('K27')});
+shaped('world_anchor',['OGO','EBE','RPR'],{R:V('redstone'),O:V('obsidian'),G:M('aether_gem'),E:V('ender_pearl'),B:M('mana_container_expanded'),P:plate('K27')});
 shapeless('aether_tuner',[V('copper_ingot'),V('amethyst_shard'),V('redstone'),plate('K00')]);
 shapeless('item_placeholder',[V('paper'),V('clay_ball'),M('aether_gem'),plate('K31')]);
 // The housing contains its own empty buffer. Filled containers cannot accidentally be consumed.
@@ -145,3 +146,4 @@ for(const [locale,en]of [['zh_cn',false],['en_us',true]]){
 }
 
 await import('./reform-material-recipes.mjs');
+refineHandbook('src/main/resources/assets/modularmagic');

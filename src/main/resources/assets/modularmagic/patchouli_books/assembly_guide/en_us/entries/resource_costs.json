@@ -42,7 +42,7 @@
     {
       "title": "Selections and Limits",
       "type": "patchouli:text",
-      "text": "Each selection affects at most 8 targets by default, nearest to its origin first. Reserves cover all 8 slots; settlement normally pays only for actual targets; a complete miss also loses part of the unused reserve.$(br2)Repetitions, range, lifetime and simultaneous casts also have limits. Unbounded costs or excessive settings prevent casting. Reduce the range or repetitions."
+      "text": "Each selection affects at most 8 targets by default, nearest to its origin first. Reserves cover all 8 slots; settlement normally pays only for actual targets; a complete miss returns 90% of unused reserves by default; spent fees are not refunded.$(br2)Repetitions, range, lifetime and simultaneous casts also have limits. Unbounded costs or excessive settings prevent casting. Reduce the range or repetitions."
     },
     {
       "title": "Base Costs on Cores",

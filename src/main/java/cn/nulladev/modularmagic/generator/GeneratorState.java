@@ -6,6 +6,8 @@ import cn.nulladev.modularmagic.network.EnergyVisual;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.animal.Sheep;
@@ -31,7 +33,7 @@ public final class GeneratorState {
     public int missingTicks,cureTotal,cureRemaining;
     public double progress;
     public long reserved, lastTick=Long.MIN_VALUE;
-    public final List<BlockPos> musicTargets=new ArrayList<>();
+    private long lastWorkSound=Long.MIN_VALUE;
     public GeneratorState(EnergyBlockEntity be){this.be=be;}
     public GeneratorCatalog.Rule rule(){return GeneratorCatalog.get(ruleId);}
     public ServerLevel level(){return (ServerLevel)be.getLevel();}
@@ -51,13 +53,12 @@ public final class GeneratorState {
         actor=tag.hasUUID("Actor")?tag.getUUID("Actor"):null;reserved=Math.max(0,tag.getLong("Reserved"));
         actorPosition=tag.contains("ActorPosition")?BlockPos.of(tag.getLong("ActorPosition")):null;
         cureTotal=tag.getInt("CureTotal");cureRemaining=Math.clamp(tag.getInt("CureRemaining"),0,Math.max(0,cureTotal));progress=Math.clamp(tag.getDouble("Progress"),0,1);
-        musicTargets.clear();for(long p:tag.getLongArray("Jukeboxes"))if(musicTargets.size()<4)musicTargets.add(BlockPos.of(p));
     }
     public CompoundTag save(){
         var t=new CompoundTag();t.putString("Rule",ruleId);t.putInt("Cooldown",cooldown);
         t.putInt("Signal",signal);t.putString("Status",status);if(actor!=null)t.putUUID("Actor",actor);t.putLong("Reserved",reserved);
         if(actorPosition!=null)t.putLong("ActorPosition",actorPosition.asLong());t.putInt("CureTotal",cureTotal);t.putInt("CureRemaining",cureRemaining);t.putDouble("Progress",progress);
-        t.putLongArray("Jukeboxes",musicTargets.stream().mapToLong(BlockPos::asLong).toArray());return t;
+        return t;
     }
     public int comparator(){
         var rule = rule();
@@ -69,7 +70,38 @@ public final class GeneratorState {
     public void state(String status,int signal){if(!this.status.equals(status)||this.signal!=signal){this.status=status;this.signal=signal;be.changed();}}
     public long room(){return Math.max(0,be.capacity()-be.energy-reserved);}
     private boolean fits(long displayed){if(displayed<=0)return false;if(displayed>room()/ManaStorage.SCALE){state("full",15);return false;}return true;}
-    private void produce(long amount){be.energy+=amount*ManaStorage.SCALE;be.changed();}
+    private void produce(long amount){be.energy+=amount*ManaStorage.SCALE;playWorkSound();be.changed();}
+    public void playWorkSound(){
+        long now=level().getGameTime();
+        if(lastWorkSound!=Long.MIN_VALUE&&now-lastWorkSound<20)return;
+        var sound=switch(ruleId){
+            case "water" -> SoundEvents.BUCKET_FILL;
+            case "stone" -> SoundEvents.STONE_BREAK;
+            case "lava" -> SoundEvents.BUCKET_FILL_LAVA;
+            case "equipment" -> SoundEvents.ITEM_BREAK;
+            case "snow" -> SoundEvents.SNOW_BREAK;
+            case "wool" -> SoundEvents.SHEEP_SHEAR;
+            case "fire" -> SoundEvents.FIRE_EXTINGUISH;
+            case "crops" -> SoundEvents.CROP_BREAK;
+            case "ice" -> SoundEvents.GLASS_BREAK;
+            case "copper" -> SoundEvents.AXE_SCRAPE;
+            case "honey" -> SoundEvents.BOTTLE_FILL;
+            case "sand" -> SoundEvents.SAND_BREAK;
+            case "sculk" -> SoundEvents.SCULK_BLOCK_BREAK;
+            case "iron_golem" -> SoundEvents.IRON_GOLEM_DAMAGE;
+            case "rails" -> SoundEvents.METAL_BREAK;
+            case "amethyst" -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            case "chorus" -> SoundEvents.CHORUS_FLOWER_GROW;
+            case "mushrooms" -> SoundEvents.FUNGUS_BREAK;
+            case "music" -> SoundEvents.NOTE_BLOCK_CHIME.value();
+            case "egg" -> SoundEvents.EGG_THROW;
+            case "curing" -> SoundEvents.ZOMBIE_VILLAGER_CURE;
+            case "tnt" -> SoundEvents.GENERIC_EXPLODE.value();
+            default -> SoundEvents.EXPERIENCE_ORB_PICKUP;
+        };
+        level().playSound(null,be.getBlockPos(),sound,SoundSource.BLOCKS,.45F,.95F+level().random.nextFloat()*.1F);
+        lastWorkSound=now;
+    }
     public void showInput(Vec3 source) {
         EnergyVisual.send(level(), EnergyVisual.Kind.HARVEST, source,
                 Vec3.atCenterOf(be.getBlockPos()).add(0, .5, 0));
@@ -126,7 +158,7 @@ public final class GeneratorState {
                 var s=falling.getBlockState();if(s.is(Blocks.SAND)||s.is(Blocks.RED_SAND)||s.is(Blocks.GRAVEL)){value=rule().yield(0);consume=falling::discard;}
             }else if(ruleId.equals("iron_golem")&&e instanceof IronGolem golem&&!golem.hasCustomName()){
                 value=rule().yield(0);consume=golem::discard;
-            }else if(ruleId.equals("equipment")&&e instanceof ArmorStand stand&&stand.getUUID().equals(actor)){
+            }else if(ruleId.equals("equipment")&&e instanceof ArmorStand stand){
                 for(var slot:List.of(EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET)){
                     var stack=stand.getItemBySlot(slot);long price=GeneratorCatalog.armorYield(stack);
                     if(price>0){value=price;consume=()->stand.setItemSlot(slot,ItemStack.EMPTY);break;}
@@ -136,7 +168,6 @@ public final class GeneratorState {
             if(value>(room()/ManaStorage.SCALE-total)){if(total==0)state("full",15);break;}
             showInput(e.getBoundingBox().getCenter());consume.run();total+=value;if(--left==0)break;
         }
-        if(ruleId.equals("equipment")&&actor==null)state("binding",2);
         if(total>0)produce(total);return total>0;
     }
     private record Change(BlockPos pos,BlockState before,BlockState after,long amount){}
@@ -148,7 +179,7 @@ public final class GeneratorState {
             switch(ruleId){
                 case "water" -> {if(s.is(Blocks.WATER)&&s.getFluidState().isSource()){after=Blocks.AIR.defaultBlockState();amount=rule().yield(0);}}
                 case "stone" -> {int index=s.is(Blocks.COBBLESTONE)?0:s.is(Blocks.STONE)?1:s.is(Blocks.BASALT)?2:-1;if(index>=0){after=Blocks.AIR.defaultBlockState();amount=rule().yield(index);}}
-                case "lava" -> {if(s.is(Blocks.LAVA)&&s.getFluidState().isSource()||s.is(Blocks.LAVA_CAULDRON)){after=s.is(Blocks.LAVA_CAULDRON)?Blocks.CAULDRON.defaultBlockState():Blocks.AIR.defaultBlockState();amount=rule().yield(0);}}
+                case "lava" -> {if(s.is(Blocks.LAVA_CAULDRON)&&PointedDripstoneBlock.findStalactiteTipAboveCauldron(level(),p)!=null){after=Blocks.CAULDRON.defaultBlockState();amount=rule().yield(0);}}
                 case "snow" -> {if(s.is(Blocks.SNOW)){int layers=s.getValue(SnowLayerBlock.LAYERS);count=Math.min(layers,rule().batch.get()-units);amount=rule().yield(0)*count;after=count<layers?s.setValue(SnowLayerBlock.LAYERS,layers-count):Blocks.AIR.defaultBlockState();}}
                 case "fire" -> {if(s.is(Blocks.FIRE)){after=Blocks.AIR.defaultBlockState();amount=rule().yield(0);}}
                 case "crops" -> {if(s.getBlock() instanceof CropBlock crop&&crop.isMaxAge(s)){after=crop.getStateForAge(0);amount=rule().yield(0);}}
@@ -169,9 +200,9 @@ public final class GeneratorState {
         if(accepted>0)produce(accepted);return accepted>0;
     }
     private boolean music(){
-        if(musicTargets.isEmpty()){state("binding",2);return false;}
         long amount=rule().yield(0);if(!fits(amount))return false;
-        for(var p:musicTargets)if(bounds().contains(p.getX()+.5,p.getY()+.5,p.getZ()+.5)&&level().hasChunkAt(p)&&level().getBlockEntity(p) instanceof JukeboxBlockEntity box){
+        var b=bounds();
+        for(var p:BlockPos.betweenClosed((int)b.minX,(int)b.minY,(int)b.minZ,(int)b.maxX-1,(int)b.maxY-1,(int)b.maxZ-1))if(level().hasChunkAt(p)&&level().getBlockEntity(p) instanceof JukeboxBlockEntity box){
             var stack=box.getItem(0);
             if(!stack.isEmpty()&&net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals("minecraft")&&stack.has(net.minecraft.core.component.DataComponents.JUKEBOX_PLAYABLE)){
                 box.removeItem(0,1);box.setChanged();produce(amount);showInput(Vec3.atCenterOf(p));return true;

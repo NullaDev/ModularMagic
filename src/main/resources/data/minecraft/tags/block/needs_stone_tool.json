@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "modularmagic:aether_generator"
+    "modularmagic:aether_generator",
+    "modularmagic:monster_ward_lamp",
+    "modularmagic:creature_ward_lamp"
   ]
 }

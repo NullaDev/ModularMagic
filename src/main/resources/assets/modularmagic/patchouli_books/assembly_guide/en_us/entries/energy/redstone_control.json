@@ -1,0 +1,42 @@
+{
+  "name": "Redstone Control",
+  "icon": "minecraft:redstone",
+  "category": "modularmagic:energy",
+  "sortnum": 18,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "A Quiet Rune",
+      "text": "Redstone has a rhythm of its own. When I brought its signal near the runes, the flow fell quiet; when it faded, the familiar pattern began again.$(br2)$(l)A signal pauses an emitter, resonator or working device. Remove it to let the work resume.$() The aether already gathered and the paths already tuned remain."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Rest Along a Branch",
+      "text": "Signal a resonator, and the connected runes farther along its branch grow still as well. Even a lamp with light left inside will rest until that signal fades.$(br2)Reservoirs simply hold the gathered light. $(l)Redstone does not interrupt their storage, supply or container charging.$()"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Borrowing Daylight",
+      "text": "A daylight detector can tend that signal for me. Leave it in its ordinary state and connect it to a lamp or an upstream resonator: daylight asks the runes to rest, and night lets them wake.$(br2)This leaves the road lit when I need it, while other branches of the workshop can keep working."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Light on Its Way",
+      "text": "When redstone stills an emitter, light still travelling from it returns to its chamber. Light that has already arrived remains with its recipient.$(br2)Stopping only the emitter therefore need not put a distant device to sleep. To let the devices rest together, signal their resonator branch or the devices themselves."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "When the Land Sleeps",
+      "text": "A resting world anchor withdraws its mark from the land and no longer spends aether to keep it awake. If no traveller or other anchor remains nearby, the land sleeps too; even its daylight detector can no longer follow the sun.$(br2)Return to wake that place before expecting its devices to answer again. To keep a workshop awake while its lamps rest, signal the resonator rather than the world anchor."
+    },
+    {
+      "type": "patchouli:relations",
+      "entries": [
+        "modularmagic:energy/aether_resonator",
+        "modularmagic:energy/monster_ward_lamp",
+        "modularmagic:energy/creature_ward_lamp",
+        "modularmagic:energy/world_anchor"
+      ]
+    }
+  ]
+}

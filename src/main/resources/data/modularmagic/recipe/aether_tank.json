@@ -14,7 +14,7 @@
       "item": "modularmagic:aether_glass"
     },
     "B": {
-      "item": "modularmagic:mana_container_basic"
+      "tag": "modularmagic:aether_fragments"
     },
     "P": {
       "item": "modularmagic:rune_plate_k03"

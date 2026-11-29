@@ -9,6 +9,14 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class EditorNetworking {
+    public record Import(int container,long revision,String document) implements CustomPacketPayload {
+        public static final Type<Import> TYPE=new Type<>(ModularMagic.id("editor_import"));
+        public static final StreamCodec<RegistryFriendlyByteBuf,Import> CODEC=new StreamCodec<>() {
+            public Import decode(RegistryFriendlyByteBuf b){return new Import(b.readVarInt(),b.readLong(),cn.nulladev.modularmagic.spell.SpellImport.unpack(b.readByteArray(cn.nulladev.modularmagic.spell.SpellImport.MAX_PACKET)));}
+            public void encode(RegistryFriendlyByteBuf b,Import p){b.writeVarInt(p.container);b.writeLong(p.revision);b.writeByteArray(cn.nulladev.modularmagic.spell.SpellImport.pack(p.document));}
+        };
+        @Override public Type<Import> type(){return TYPE;}
+    }
     public record FocusSnapshot(double value, double maximum, boolean tripped) implements CustomPacketPayload {
         public static final Type<FocusSnapshot> TYPE = new Type<>(ModularMagic.id("focus_snapshot"));
         public static final StreamCodec<RegistryFriendlyByteBuf, FocusSnapshot> CODEC = new StreamCodec<>() {
@@ -44,7 +52,11 @@ public final class EditorNetworking {
 
     private EditorNetworking() {}
     public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1");
+        var registrar = event.registrar("2");
+        registrar.playToServer(Import.TYPE,Import.CODEC,(packet,context)->context.enqueueWork(()->{
+            if(context.player().containerMenu instanceof WritingMenu menu&&menu.containerId==packet.container())
+                menu.importJson(packet.revision(),packet.document());
+        }));
         registrar.playToClient(cn.nulladev.modularmagic.research.ResearchNetworking.Knowledge.TYPE,cn.nulladev.modularmagic.research.ResearchNetworking.Knowledge.CODEC,(packet,context)->context.enqueueWork(()->context.player().setData(cn.nulladev.modularmagic.research.ResearchKnowledge.DATA,packet.data())));
         registrar.playToClient(NodeVisual.TYPE, NodeVisual.CODEC, (packet, context) -> context.enqueueWork(() -> packet.handle(context.player().level())));
         registrar.playToClient(EnergyVisual.TYPE, EnergyVisual.CODEC,

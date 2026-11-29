@@ -140,18 +140,32 @@ public final class WritingMenu extends AbstractContainerMenu {
         snapshots++;
     }
 
-    /** The client supplies an operation, never an authoritative document or item stack. */
+    public void importJson(long expectedRevision,String json) {
+        var request=new JsonObject();request.addProperty("op","import");request.addProperty("document",json);
+        apply(expectedRevision,request.toString());
+    }
+
+    /** Imported documents are untrusted proposals and require a server-side material exchange. */
     public void apply(long expectedRevision, String command) {
         if (owner.level().isClientSide() || !stillValid(owner)) return;
         try {
             if (expectedRevision != revision) throw new IllegalArgumentException("Assembly changed; try again");
             if (document == null) throw new IllegalArgumentException("Insert a spell root or saved core first");
             var request = JsonParser.parseString(command).getAsJsonObject();
-            var candidate = SpellDocument.fromJson(document.toJson());
-            if (request.has("edits")) applyEdits(candidate, request.getAsJsonObject("edits"));
             String operation = request.get("op").getAsString();
+            var candidate = SpellDocument.fromJson(operation.equals("import")?request.get("document").getAsString():document.toJson());
+            if (request.has("edits")) applyEdits(candidate, request.getAsJsonObject("edits"));
+            java.util.List<ItemStack> exchanged=null;
             String removedTemplate = null;
-            if (operation.equals("insert")) {
+            if(operation.equals("import")) {
+                if(!getCarried().isEmpty())throw new IllegalArgumentException("gui.modularmagic.json.empty_cursor");
+                SpellImport.difference(document,candidate);
+                if(!owner.isCreative()) {
+                    var inventory=new java.util.ArrayList<ItemStack>(owner.getInventory().items);
+                    inventory.addAll(owner.getInventory().offhand);
+                    exchanged=SpellImport.exchange(document,candidate,inventory);
+                }
+            } else if (operation.equals("insert")) {
                 if (!(getCarried().getItem() instanceof NodeItem item)) throw new IllegalArgumentException("Hold a node item on the cursor");
                 candidate.insert(request.get("parent").getAsString(), request.get("field").getAsString(),
                         request.get("index").getAsInt(), item.template().id());
@@ -174,6 +188,12 @@ public final class WritingMenu extends AbstractContainerMenu {
             // Serialize and validate before touching any physical items: failed edits cannot consume gems.
             var compiled = SpellCompiler.compile(candidate, owner.level().registryAccess());
             var core = SpellCoreItem.write(candidate, compiled, input.getItem(0));
+            if(exchanged!=null){
+                var inventory=owner.getInventory();
+                for(int i=0;i<inventory.items.size();i++)inventory.items.set(i,exchanged.get(i));
+                for(int i=0;i<inventory.offhand.size();i++)inventory.offhand.set(i,exchanged.get(inventory.items.size()+i));
+                inventory.setChanged();
+            }
             if (operation.equals("insert")) getCarried().shrink(1);
             if (removedTemplate != null) {
                 if (getCarried().isEmpty()) setCarried(new ItemStack(ModContent.NODES.get(removedTemplate).get()));

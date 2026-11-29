@@ -35,6 +35,7 @@ public final class AetherJadeData {
             data.putInt("Range", be.shotRange());
         }
         if(be.kind()==EnergyContent.Kind.CRYSTAL_CHAMBER)data.putInt("Products",be.product.getCount());
+        if(be.kind().wardLamp()){data.putInt("Range",EnergyConfig.WARD_RADIUS.get());data.putLong("WardUpkeep",EnergyConfig.WARD_UPKEEP.get());}
         if (be.kind() == EnergyContent.Kind.RESONATOR) {
             data.putInt("Upgrades",be.resonanceUpgrades);data.putInt("MaxUpgrades",EnergyConfig.RESONANCE_UPGRADES.get());
             data.putDouble("LosslessDistance",be.resonanceLosslessDistance());
@@ -65,9 +66,11 @@ public final class AetherJadeData {
     }
 
     public static String status(EnergyBlockEntity be) {
+        if(be.redstoneInhibited())return "redstone_paused";
         if(be.kind()==EnergyContent.Kind.GENERATOR)return "generator_"+be.generator.status;
         if(be.kind()==EnergyContent.Kind.RESONATOR&&!be.resonanceEnabled())return "amethyst_required";
         if (be.paused()) return "paused";
+        if(be.kind().wardLamp())return be.wardActive()?"ward_protecting":"empty";
         if(be.kind()==EnergyContent.Kind.RESONATOR&&ResonanceNetwork.root(be)==null)return "upstream_asleep";
         if (be.kind().infinite()&&!be.kind().emitter()) return "generating";
         if (be.kind() == EnergyContent.Kind.WORLD_ANCHOR) {
@@ -142,6 +145,7 @@ public final class AetherJadeData {
         } else if (stack.getItem() instanceof EnergyLinkItem link && link.receiver) {
             data.putString("Type", "receiver");
             data.putBoolean("Bound", EnergyLinkItem.data(stack).hasUUID("Device"));
+            data.putBoolean("Automatic",link.automatic);
             // A dropped receiver is not carried and therefore is not receiving energy.
         } else if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof EnergyBlock block) {
             data.putString("Type", "device");

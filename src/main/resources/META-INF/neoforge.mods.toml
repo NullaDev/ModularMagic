@@ -21,7 +21,7 @@ side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "patchouli"
-type = "required"
+type = "optional"
 versionRange = "${patchouli_version_range}"
 ordering = "AFTER"
 side = "BOTH"
@@ -35,7 +35,7 @@ side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "jade"
-type = "required"
+type = "optional"
 versionRange = "${jade_version_range}"
 ordering = "AFTER"
 side = "BOTH"
@@ -46,3 +46,10 @@ type = "required"
 versionRange = "${l2magic_version_range}"
 ordering = "AFTER"
 side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "jei"
+type = "optional"
+versionRange = "[19.5.0.44,20)"
+ordering = "AFTER"
+side = "CLIENT"

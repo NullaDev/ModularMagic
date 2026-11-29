@@ -31,7 +31,7 @@ public final class ResourceConfig {
                 .defineInRange("regenerationPerSecond", 10.0, 0.0, 2500000.0);
         b.pop().push("refunds");
         MISS_REFUND=b.comment("Fraction of unused reserved mana returned after a complete miss. 0 returns none; 1 returns all. Spent mana is never refunded.")
-                .defineInRange("unusedManaRefundRatio",.5,0,1);
+                .defineInRange("unusedManaRefundRatio",.9,0,1);
         REFUND_MISS_ONLY=b.comment("When true, partial refunds apply only to completely missed entity-effect spells. Successful target attempts, pure cosmetics and block spells return all unused reserves.")
                 .define("onlyOnCompleteMiss",true);
         b.pop().push("visuals");

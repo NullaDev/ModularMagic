@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "C C",
+    " G "
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "G": {
+      "item": "modularmagic:aether_gem"
+    }
+  },
+  "result": {
+    "id": "modularmagic:amethyst_aether_receiver",
+    "count": 1
+  }
+}

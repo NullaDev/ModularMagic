@@ -28,7 +28,7 @@ public final class CuringGenerator {
                 if(level.getGameTime()%10==0){var p=be.getBlockPos();level.sendParticles(ParticleTypes.WITCH,p.getX()+.5,p.getY()+1.1,p.getZ()+.5,3,.25,.12,.25,.02);}
                 if(state.cureRemaining==0){
                     if(be.energy>be.capacity()-state.reserved){state.state("full",15);be.changed();return;}
-                    be.energy+=state.reserved;state.showInput(zombie.getBoundingBox().getCenter());release(state);state.progress=1;
+                    be.energy+=state.reserved;state.playWorkSound();state.showInput(zombie.getBoundingBox().getCenter());release(state);state.progress=1;
                     state.cooldown=state.rule().period.get();state.state(state.cooldown>0?"cooldown":"weakness",state.cooldown>0?3:2);
                 }else state.state("curing",4+(int)(state.progress*9));
                 be.changed();return;

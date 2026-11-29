@@ -1,12 +1,17 @@
 {
   "name": "以太凝形器",
   "icon": "modularmagic:aether_materializer",
-  "category": "modularmagic:equipment",
+  "category": "modularmagic:mimics",
   "pages": [
     {
       "type": "patchouli:spotlight",
       "item": "modularmagic:aether_materializer",
-      "text": "接入以太网络，装入定型样板，即可按件生成相应实物。生成桶装材料时还需从桶槽供应空桶。下方漏斗可取走产物。"
+      "text": "拟材记得物质的模样，即使我的手边已经空无一物。我给那道纹样留了一处安放的位置，再引来以太，实物便在一旁渐渐积起。$(br2)将定型的拟材放入凝形器，并接上以太。每次成形都会消耗相应的以太，拟材本身则留下。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "接住成形之物",
+      "text": "在下方接一只漏斗，便能把新成形的材料收进箱子。以太不足，或产物无处安放时，纹样会暂歇，等条件齐备再继续。$(br2)水、岩浆与细雪要借容器带走；让空桶留在桶槽里，才能接住它们。"
     },
     {
       "type": "patchouli:crafting",

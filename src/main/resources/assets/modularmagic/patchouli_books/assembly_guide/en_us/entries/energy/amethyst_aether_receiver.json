@@ -1,0 +1,21 @@
+{
+  "name": "Amethyst Aether Receiver",
+  "icon": "modularmagic:amethyst_aether_receiver",
+  "category": "modularmagic:energy",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "modularmagic:amethyst_aether_receiver",
+      "text": "A small piece of amethyst can still hear the crystals I left behind. With this charm at hand, a thin violet light finds its way from their resonance to my carried containers.$(br2)Keep the receiver and an aether container in your pack or offhand. $(l)No tuning is needed.$() It listens for your nearby networks on its own."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Within Earshot",
+      "text": "Its call reaches 16 blocks, carrying at most 50 aether each second. The crystals must belong to a living resonance network with aether to spare.$(br2)More charms do not make that call stronger. For distant journeys or a personal anchor, take the more capable Aether Receiver instead."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "modularmagic:amethyst_aether_receiver"
+    }
+  ]
+}

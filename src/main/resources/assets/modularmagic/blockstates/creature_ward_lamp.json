@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "modularmagic:block/creature_ward_lamp"
+    },
+    "lit=true": {
+      "model": "modularmagic:block/creature_ward_lamp_on"
+    }
+  }
+}

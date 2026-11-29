@@ -1,0 +1,33 @@
+{
+  "name": "Creature Ward Lamp",
+  "icon": "modularmagic:creature_ward_lamp",
+  "category": "modularmagic:energy",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "modularmagic:creature_ward_lamp",
+      "text": "The green-blue light leaves the land quieter than before. Grass still grows and water still flows, yet new animals no longer appear nearby.$(br2)Supply aether to this lamp wherever you want that stillness to remain."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Feeding the Light",
+      "text": "An adjacent reservoir, a pulse or a tuned resonator can feed the lamp. Its watch extends $(l)64 blocks in every direction$(), through walls and above and below the light.$(br2)It spends 2 aether each second. When its stored light runs out, the lamp darkens and its watch ends."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Those Already Here",
+      "text": "Its stillness reaches animals on land, creatures in the water and bats in the dark. Monsters do not answer this rune.$(br2)It does not drive away creatures already present. Animals may still have young, and a spawner or spawn egg keeps its own calling."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "modularmagic:creature_ward_lamp"
+    },
+    {
+      "type": "patchouli:relations",
+      "entries": [
+        "modularmagic:energy/redstone_control"
+      ],
+      "text": "Follow the rhythm of redstone to let the device work or rest."
+    }
+  ]
+}

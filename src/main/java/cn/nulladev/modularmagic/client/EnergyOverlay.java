@@ -23,8 +23,8 @@ public final class EnergyOverlay {
                 g.drawCenteredString(mc.font,label,g.guiWidth()/2,g.guiHeight()-65,0xffa5e6ef);
             }
             if(!ResourceHud.visible())return;
-            for(var list:java.util.List.of(mc.player.getInventory().items,mc.player.getInventory().offhand))for(var stack:list) {
-                if(!stack.is(EnergyContent.RECEIVER.get()))continue;
+            var stack=EnergyWorld.carriedReceiver(mc.player);
+            if(!stack.isEmpty()) {
                 var data=EnergyLinkItem.data(stack);
                 g.drawString(mc.font,Component.translatable(data.getBoolean("Connected")?"energy.modularmagic.supply":"energy.modularmagic.disconnected",AetherNumbers.format(data.getLong("DeliveredPerSecond"))),8,g.guiHeight()-61,0xffa5e6ef,false);return;
             }

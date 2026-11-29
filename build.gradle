@@ -258,14 +258,16 @@ dependencies {
             "dev.xkmc:l2damagetracker:${l2damagetracker_ver}",
             "dev.xkmc:fast_projectile_api:${fast_projectile_api_ver}",
             "com.tterrag.registrate:Registrate:${registrate_version}",
-            "maven.modrinth:jade:${jade_version}",
     ]
     def patchouli = "vazkii.patchouli:Patchouli:${patchouli_version}"
+    def jade = "maven.modrinth:jade:${jade_version}"
 
     required.each { implementation it }
+    compileOnly jade
+    runtimeOnly jade
     runtimeOnly patchouli
     // The list includes the engine's required runtime libraries. NeoForge supplies platform libraries.
-    (required + patchouli).each { artifact ->
+    required.each { artifact ->
         jarJar(artifact) { transitive = false }
     }
 

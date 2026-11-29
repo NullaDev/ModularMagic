@@ -25,6 +25,7 @@ public final class EnergyBlock extends Block implements EntityBlock {
     public static final BooleanProperty ACTIVE = BlockStateProperties.LIT;
     private static final VoxelShape TANK_SHAPE = Shapes.or(box(0,0,0,16,2,16), box(0,2,0,2,16,16),
             box(14,2,0,16,16,16), box(2,2,0,14,16,2), box(2,2,14,14,16,16));
+    private static final VoxelShape LAMP_SHAPE = Shapes.or(box(3,0,3,13,2,13),box(3,2,3,13,12,13),box(1,12,1,15,14,15),box(3,14,3,13,16,13));
     public final EnergyContent.Kind kind;
     public EnergyBlock(EnergyContent.Kind kind, Properties properties) {
         super(properties); this.kind = kind;
@@ -33,7 +34,7 @@ public final class EnergyBlock extends Block implements EntityBlock {
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, ACTIVE); }
     @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) { return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite()); }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return kind.tank() ? TANK_SHAPE : Shapes.block();
+        return kind.wardLamp()?LAMP_SHAPE:kind.tank() ? TANK_SHAPE : Shapes.block();
     }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new EnergyBlockEntity(pos, state); }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {

@@ -1,0 +1,33 @@
+{
+  "name": "Monster Ward Lamp",
+  "icon": "modularmagic:monster_ward_lamp",
+  "category": "modularmagic:energy",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "modularmagic:monster_ward_lamp",
+      "text": "A torch drives back the darkness close at hand. The golden light in this crystal reaches farther: new monsters cease to emerge within its watch.$(br2)Supply aether to the lamp and let its rune keep watch over the place you choose."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Feeding the Light",
+      "text": "An adjacent reservoir, a pulse or a tuned resonator can feed the lamp. Its watch extends $(l)64 blocks in every direction$(), through walls and above and below the light.$(br2)It spends 2 aether each second. When its stored light runs out, the lamp darkens and its watch ends."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Those Already Here",
+      "text": "The rune prevents new monsters from emerging; it does not drive away those already here. Keep watch for anything that wandered in from beyond its reach.$(br2)Animals may still have young, and a spawner or spawn egg keeps its own calling."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "modularmagic:monster_ward_lamp"
+    },
+    {
+      "type": "patchouli:relations",
+      "entries": [
+        "modularmagic:energy/redstone_control"
+      ],
+      "text": "Follow the rhythm of redstone to let the device work or rest."
+    }
+  ]
+}

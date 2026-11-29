@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "Putting It to Work",
-      "text": "The device consumes nearby $(l)lava sources or full lava cauldrons$(). A cauldron remains empty, ready to fill again."
+      "text": "The device drains only $(l)full lava cauldrons beneath downward dripstone tips with a clear drip path$(), in a default 8×8×4 area. The cauldron and dripstone remain, ready to fill again.$(br2)Point at any generator while holding a wand or aether tuner to see its actual working area."
     },
     {
       "type": "patchouli:crafting",

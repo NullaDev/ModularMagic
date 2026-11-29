@@ -13,6 +13,13 @@
     {
       "type": "patchouli:crafting",
       "recipe": "modularmagic:personal_aether_anchor"
+    },
+    {
+      "type": "patchouli:relations",
+      "entries": [
+        "modularmagic:energy/redstone_control"
+      ],
+      "text": "Follow the rhythm of redstone to let the device work or rest."
     }
   ]
 }

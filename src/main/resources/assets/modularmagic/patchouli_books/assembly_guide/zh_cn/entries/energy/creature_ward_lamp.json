@@ -1,0 +1,33 @@
+{
+  "name": "静生晶灯",
+  "icon": "modularmagic:creature_ward_lamp",
+  "category": "modularmagic:energy",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "modularmagic:creature_ward_lamp",
+      "text": "青色的微光铺开，四周比从前安静了些。草仍会长，水仍会流，却不再有新的动物在附近出现。$(br2)将以太送入灯芯，便能让这份静谧留在需要的地方。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "为灯芯留一缕光",
+      "text": "相邻的储槽、送来的射流，或已经接通的共鸣器，都能为灯供能。符文的约束可笼罩$(l)周围六十四格$()，越过墙壁，也延伸到高低不同的地方。$(br2)每秒需要两份以太维持。灯中留存的微光耗尽，它便熄灭，那份守望也会随之散去。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "已经来到灯下的生灵",
+      "text": "这份静谧也能传到水中，令水生生物与蝙蝠不再自然出现；怪物却不受这道纹样约束。$(br2)灯不会驱逐已有的生灵。饲养的动物仍能繁衍，刷怪笼与刷怪蛋也仍循着各自的召唤。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "modularmagic:creature_ward_lamp"
+    },
+    {
+      "type": "patchouli:relations",
+      "entries": [
+        "modularmagic:energy/redstone_control"
+      ],
+      "text": "循着红石的节律，也能安排器物的作息。"
+    }
+  ]
+}

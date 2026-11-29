@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "Putting It to Work",
-      "text": "Tune the device, then nearby $(l)jukeboxes$(), up to four. Each cycle $(l)permanently consumes one record$(). Select a jukebox again to disconnect it."
+      "text": "The device automatically searches $(l)all jukeboxes$() in its default 6×6×4 area, without binding. Each cycle $(l)permanently consumes one vanilla record$() from one jukebox. Empty jukeboxes are skipped."
     },
     {
       "type": "patchouli:crafting",

@@ -48,6 +48,7 @@ public final class EnergyBlockEntity extends BlockEntity implements WorldlyConta
     public int appliedRadius = -1;
     public long offlineSince = -1;
     public float displayedFill;
+    private long wardPaidUntil=Long.MIN_VALUE;
 
     public EnergyBlockEntity(BlockPos pos, BlockState state) { super(EnergyContent.ENTITY.get(),pos,state); }
     public EnergyContent.Kind kind() { return ((EnergyBlock)getBlockState().getBlock()).kind; }
@@ -55,6 +56,7 @@ public final class EnergyBlockEntity extends BlockEntity implements WorldlyConta
         long mana = switch(kind()) {
             case ENCHANTER -> cn.nulladev.modularmagic.crafting.ArtificeConfig.ENCHANT_CAPACITY.get();
             case MATERIALIZER -> UtilityConfig.MATERIALIZER_CAPACITY.get();
+            case MONSTER_LAMP, CREATURE_LAMP -> EnergyConfig.WARD_CAPACITY.get();
             case GENERATOR -> generator.rule()==null?1:generator.rule().capacity.get();
             case DISRUPTOR -> EnergyConfig.DISRUPTOR_CAPACITY.get();
             case TANK -> EnergyConfig.BASIC_CAPACITY.get();
@@ -73,6 +75,7 @@ public final class EnergyBlockEntity extends BlockEntity implements WorldlyConta
     public long rate() { return switch(kind()) {
         case ENCHANTER -> cn.nulladev.modularmagic.crafting.ArtificeConfig.ENCHANT_RATE.get();
         case MATERIALIZER -> UtilityConfig.MATERIALIZER_RATE.get();
+        case MONSTER_LAMP, CREATURE_LAMP -> EnergyConfig.WARD_RATE.get();
         case GENERATOR -> generator.rule()==null?0:generator.rule().output.get();
         case DISRUPTOR -> EnergyConfig.DISRUPTOR_RATE.get();
         case TANK -> EnergyConfig.BASIC_RATE.get();
@@ -108,11 +111,12 @@ public final class EnergyBlockEntity extends BlockEntity implements WorldlyConta
     public Vec3 emissionStart() {return emissionPivot().add(emissionDirection().scale(.96));}
     public long room() { return kind().infinite()?0:Math.max(0,capacity()-energy-pulseAmount-generator.reserved-EnergyWorld.incoming(this)); }
     public long receive(long requested, boolean simulate) {
-        if(kind()==EnergyContent.Kind.GENERATOR)return 0;
+        if(kind()==EnergyContent.Kind.GENERATOR||redstoneInhibited())return 0;
         resetQuota();long amount=Math.max(0,Math.min(requested,Math.min(room(),quotaLimit()-inputUsed)));
         if(!simulate&&amount>0) { energy+=amount;inputUsed+=amount;changed(); }return amount;
     }
     public long extract(long requested, boolean simulate) {
+        if(kind().wardLamp())return 0;
         resetQuota();long amount=paused()?0:Math.max(0,Math.min(requested,Math.min(kind().infinite()?Long.MAX_VALUE:energy,quotaLimit()-outputUsed)));
         if(!simulate&&amount>0) { if(!kind().infinite())energy-=amount;outputUsed+=amount;changed(); }return amount;
     }
@@ -120,7 +124,8 @@ public final class EnergyBlockEntity extends BlockEntity implements WorldlyConta
     public long crystalCost() {return (EnergyConfig.SHARD.get()+EnergyConfig.CRYSTAL_FEE.get())*ManaStorage.SCALE;}
     public boolean canReceiveFragments() {return kind().tank()&&!kind().infinite();}
     public boolean allowed(Player player) { return owner==null || owner.equals(player.getUUID()) || player.hasPermissions(2); }
-    public boolean paused() { return outputPaused || level!=null&&level.hasNeighborSignal(worldPosition); }
+    public boolean redstoneInhibited() { return ResonanceNetwork.redstoneBlocked(this); }
+    public boolean paused() { return outputPaused || redstoneInhibited(); }
     public boolean sameOwner(EnergyBlockEntity other) { return java.util.Objects.equals(owner,other.owner); }
     public void changed() { setChanged();dirty=true; }
     @Override public void onLoad() { super.onLoad();if(level instanceof ServerLevel server) EnergyWorld.add(server,worldPosition); }
@@ -152,15 +157,17 @@ public final class EnergyBlockEntity extends BlockEntity implements WorldlyConta
             return;
         }
         long time=level.getGameTime();
-        if(kind().infinite() && energy!=capacity()) { energy=capacity();changed(); }
+        if(kind().infinite() && !paused() && energy!=capacity()) { energy=capacity();changed(); }
         boolean active=false;
+        if(kind().wardLamp())active=tickWard();
         if(kind()==EnergyContent.Kind.GENERATOR){generator.tick();active=generator.signal>=3&&generator.signal<15;}
         if(kind().disrupts()) {
-            active=waterStructure();
+            active=!paused()&&waterStructure();
             if(active&&time%EnergyConfig.PASSIVE_INTERVAL.get()==0) { energy=Math.min(capacity(),energy+EnergyConfig.PASSIVE.get()*ManaStorage.SCALE);changed(); }
             if(active&&time%10==0)((ServerLevel)level).sendParticles(ParticleTypes.END_ROD,worldPosition.getX()+.5,worldPosition.getY()+1.15,worldPosition.getZ()+.5,1,.12,.12,.12,0);
         }
         if(kind().emitter()) { tickPulse();active=pulseAmount>0; }
+        if(kind()==EnergyContent.Kind.WORLD_ANCHOR&&paused())EnergyWorld.release(this);
         if(time%5==0) {
             if(kind()==EnergyContent.Kind.WORLD_ANCHOR) EnergyWorld.tickLoader(this);
             chargeBattery();
@@ -170,15 +177,29 @@ public final class EnergyBlockEntity extends BlockEntity implements WorldlyConta
             if(time%EnergyConfig.STABILIZE_INTERVAL.get()==0) crystalizeNearby();
             active=!product.isEmpty()||energy>=crystalCost();
         }
-        if(kind()==EnergyContent.Kind.CONDENSER)active=energy>=EnergyConfig.SHARD.get()*ManaStorage.SCALE;
+        if(kind()==EnergyContent.Kind.CONDENSER)active=!paused()&&energy>=EnergyConfig.SHARD.get()*ManaStorage.SCALE;
         if(kind()==EnergyContent.Kind.MATERIALIZER && !paused() && time%UtilityConfig.MATERIALIZER_INTERVAL.get()==0) {
             materialize();
         }
         if(kind()==EnergyContent.Kind.WORLD_ANCHOR)active=appliedRadius>=0;
-        if((kind().infinite()||kind()==EnergyContent.Kind.RESONATOR||kind()==EnergyContent.Kind.ANCHOR)&&energy>0)active=!outputPaused;
+        if((kind().infinite()||kind()==EnergyContent.Kind.RESONATOR||kind()==EnergyContent.Kind.ANCHOR)&&energy>0)active=!paused();
         if(kind()==EnergyContent.Kind.RESONATOR&&!resonanceEnabled())active=false;
+        if(paused())active=false;
         if(getBlockState().getValue(EnergyBlock.ACTIVE)!=active)level.setBlock(worldPosition,getBlockState().setValue(EnergyBlock.ACTIVE,active),3);
         if(dirty&&time%5==0) { dirty=false;level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);level.updateNeighbourForOutputSignal(worldPosition,getBlockState().getBlock()); }
+    }
+    public boolean wardActive() {
+        return kind().wardLamp()&&!isRemoved()&&!paused()&&level!=null&&level.getGameTime()<wardPaidUntil;
+    }
+    private boolean tickWard() {
+        long time=level.getGameTime();
+        if(paused()){wardPaidUntil=Long.MIN_VALUE;return false;}
+        if(time>=wardPaidUntil){
+            long fee=EnergyMath.quarterUnits(EnergyConfig.WARD_UPKEEP.get(),time/5);
+            if(energy<fee)return false;
+            energy-=fee;wardPaidUntil=time+5;changed();
+        }
+        return wardActive();
     }
     private void materialize() {
         var generated = PlaceholderItem.material(battery);
@@ -249,7 +270,10 @@ public final class EnergyBlockEntity extends BlockEntity implements WorldlyConta
         pulseDuration=Math.max(1,(int)Math.ceil(pulseStart.distanceTo(pulseEnd)/EnergyConfig.PULSE_SPEED.get()));changed();return true;
     }
     private void tickPulse() {
+        if(redstoneInhibited()) { cancelPulse();return; }
         if(pulseAmount>0) {
+            var receiver=EnergyWorld.device((ServerLevel)level,target);
+            if(receiver!=null&&receiver.redstoneInhibited()){cancelPulse();return;}
             if(!pathClear()) { cancelPulse();return; }
             if(++pulseAge>=pulseDuration) {
                 var dest=EnergyWorld.device((ServerLevel)level,target);
@@ -304,6 +328,7 @@ public final class EnergyBlockEntity extends BlockEntity implements WorldlyConta
                 if(!player.getInventory().add(result))player.drop(result,false);changed();
             } else player.displayClientMessage(Component.translatable("energy.modularmagic.crystal_waiting"),true);
         } else if(kind()==EnergyContent.Kind.DISRUPTOR||kind()==EnergyContent.Kind.CONDENSER) {
+            if(paused()){player.displayClientMessage(Component.translatable("energy.modularmagic.work_paused"),true);return true;}
             long cost=EnergyConfig.SHARD.get()*ManaStorage.SCALE;
             int count=(int)Math.min(player.isShiftKeyDown()?EnergyConfig.BATCH_EXTRACT.get():1,energy/cost);
             if(count>0) { energy-=cost*count;var shard=AetherShardItem.create(false,level);shard.setCount(count);if(!player.getInventory().add(shard))player.drop(shard,false);changed(); }
@@ -333,7 +358,7 @@ public final class EnergyBlockEntity extends BlockEntity implements WorldlyConta
     }
     public ItemStack asItem() {
         var stack=new ItemStack(getBlockState().getBlock());var tag=new CompoundTag();var data=itemData();
-        if(kind()==EnergyContent.Kind.ENCHANTER||kind().tank()||kind()==EnergyContent.Kind.CRYSTAL_CHAMBER||kind()==EnergyContent.Kind.CONDENSER||kind()==EnergyContent.Kind.GENERATOR)data.putLong("Energy",0);
+        if(kind().wardLamp()||kind()==EnergyContent.Kind.ENCHANTER||kind().tank()||kind()==EnergyContent.Kind.CRYSTAL_CHAMBER||kind()==EnergyContent.Kind.CONDENSER||kind()==EnergyContent.Kind.GENERATOR)data.putLong("Energy",0);
         if(kind()==EnergyContent.Kind.GENERATOR){var g=data.getCompound("Generator");g.putLong("Reserved",0);if(generator.ruleId.equals("curing"))g.remove("Actor");}
         tag.put("AetherDevice",data);stack.set(DataComponents.CUSTOM_DATA,CustomData.of(tag));return stack;
     }

@@ -12,24 +12,18 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
-import java.util.List;
 
 public final class EnergyLinkItem extends Item {
     public final boolean receiver;
-    public EnergyLinkItem(boolean receiver) { super(new Properties().stacksTo(1)); this.receiver = receiver; }
+    public final boolean automatic;
+    public EnergyLinkItem(boolean receiver) { this(receiver,false); }
+    public EnergyLinkItem(boolean receiver,boolean automatic) { super(new Properties().stacksTo(1)); this.receiver = receiver;this.automatic=automatic; }
     public static CompoundTag data(ItemStack stack) { return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag(); }
     public static void data(ItemStack stack, CompoundTag tag) { stack.set(DataComponents.CUSTOM_DATA,CustomData.of(tag)); }
     @Override public InteractionResult useOn(UseOnContext ctx) {
+        if(automatic)return InteractionResult.PASS;
         var level=ctx.getLevel();var player=ctx.getPlayer();
         if(player==null)return InteractionResult.PASS;
-        var selection=data(ctx.getItemInHand());
-        if(!receiver&&!level.isClientSide&&selection.contains("Generator")&&selection.getString("GeneratorDimension").equals(level.dimension().location().toString())&&level.getBlockState(ctx.getClickedPos()).is(net.minecraft.world.level.block.Blocks.JUKEBOX)){
-            var origin=BlockPos.of(selection.getLong("Generator"));
-            if(level.hasChunkAt(origin)&&level.getBlockEntity(origin) instanceof EnergyBlockEntity source&&source.allowed(player)&&source.generator.ruleId.equals("music")&&source.generator.bounds().contains(ctx.getClickedPos().getX()+.5,ctx.getClickedPos().getY()+.5,ctx.getClickedPos().getZ()+.5)){
-                var list=source.generator.musicTargets;if(list.contains(ctx.getClickedPos()))list.remove(ctx.getClickedPos());else if(list.size()<4)list.add(ctx.getClickedPos().immutable());
-                source.changed();player.displayClientMessage(Component.translatable("generator.modularmagic.bound"),true);return InteractionResult.SUCCESS;
-            }return InteractionResult.FAIL;
-        }
         if(!(level.getBlockEntity(ctx.getClickedPos()) instanceof EnergyBlockEntity be))return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (!be.allowed(player)) { player.displayClientMessage(Component.translatable("energy.modularmagic.denied"),true); return InteractionResult.FAIL; }
@@ -77,7 +71,6 @@ public final class EnergyLinkItem extends Item {
         } else if(be.kind()==EnergyContent.Kind.RESONATOR) {
             clearSelection(stack);tag=data(stack);tag.putLong("Resonator",be.getBlockPos().asLong());tag.putString("ResonatorDimension",level.dimension().location().toString());data(stack,tag);
             player.displayClientMessage(Component.translatable("energy.modularmagic.select_resonance_target"),true);
-        } else if(be.kind()==EnergyContent.Kind.GENERATOR){clearSelection(stack);tag=data(stack);tag.putLong("Generator",be.getBlockPos().asLong());tag.putString("GeneratorDimension",level.dimension().location().toString());data(stack,tag);player.displayClientMessage(Component.translatable("generator.modularmagic.select_target"),true);
         } else player.displayClientMessage(be.status(),true);
         return InteractionResult.SUCCESS;
     }
@@ -86,13 +79,5 @@ public final class EnergyLinkItem extends Item {
         if(receiver)return InteractionResultHolder.pass(player.getItemInHand(hand));
         if(!level.isClientSide) {clearSelection(player.getItemInHand(hand));player.displayClientMessage(Component.translatable("energy.modularmagic.selection_cleared"),true);}
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand),level.isClientSide);
-    }
-    @Override public InteractionResult interactLivingEntity(ItemStack stack,Player player,net.minecraft.world.entity.LivingEntity target,InteractionHand hand){
-        var tag=data(stack);if(receiver||!tag.contains("Generator")||!tag.getString("GeneratorDimension").equals(player.level().dimension().location().toString()))return InteractionResult.PASS;
-        if(player.level().isClientSide)return InteractionResult.SUCCESS;
-        var p=BlockPos.of(tag.getLong("Generator"));if(player.level().hasChunkAt(p)&&player.level().getBlockEntity(p) instanceof EnergyBlockEntity be&&be.allowed(player)&&be.generator.ruleId.equals("equipment")&&target instanceof net.minecraft.world.entity.decoration.ArmorStand&&be.generator.bounds().contains(target.position())){be.generator.actor=target.getUUID();be.changed();player.displayClientMessage(Component.translatable("generator.modularmagic.bound"),true);return InteractionResult.SUCCESS;}return InteractionResult.FAIL;
-    }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable(receiver?"energy.modularmagic.receiver_help":"energy.modularmagic.tuner_help"));
     }
 }

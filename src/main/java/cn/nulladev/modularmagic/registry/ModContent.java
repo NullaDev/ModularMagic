@@ -106,6 +106,7 @@ public final class ModContent {
                     cn.nulladev.modularmagic.generator.GeneratorCatalog.RULES.keySet().forEach(id->output.accept(cn.nulladev.modularmagic.generator.GeneratorItem.create(id)));
                     output.accept(cn.nulladev.modularmagic.energy.EnergyContent.LINK.get());
                     output.accept(cn.nulladev.modularmagic.energy.EnergyContent.RECEIVER.get());
+                    output.accept(cn.nulladev.modularmagic.energy.EnergyContent.AMETHYST_RECEIVER.get());
                     output.accept(cn.nulladev.modularmagic.energy.EnergyContent.CRYSTAL.get());
                     output.accept(cn.nulladev.modularmagic.energy.EnergyContent.CROSS_LENS.get());
                     MANA_CONTAINERS.values().forEach(item -> {

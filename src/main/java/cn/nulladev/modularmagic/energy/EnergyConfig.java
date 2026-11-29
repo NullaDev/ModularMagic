@@ -17,6 +17,8 @@ public final class EnergyConfig {
     public static final ModConfigSpec.ConfigValue<String> PULSE_LOSS, RESONANCE_LOSS;
     public static final ModConfigSpec.IntValue PLAYER_RATE, LOADER_RATE, LOADER_START, LOADER_OFFLINE_TICKS, MAX_CHUNKS;
     public static final ModConfigSpec.BooleanValue OFFLINE_LOADING;
+    public static final ModConfigSpec.IntValue WARD_RADIUS, AMETHYST_RECEIVER_RANGE;
+    public static final ModConfigSpec.LongValue WARD_CAPACITY, WARD_RATE, WARD_UPKEEP, AMETHYST_RECEIVER_RATE;
     private static final long MAX = 1_000_000_000_000L;
     private static ModConfigSpec.LongValue amount(ModConfigSpec.Builder b,String key,long value) { return b.defineInRange(key,value,1,MAX); }
     static {
@@ -90,6 +92,14 @@ public final class EnergyConfig {
         LOADER_OFFLINE_TICKS=b.defineInRange("offlineGraceTicks",1200,0,720000);
         MAX_CHUNKS=b.defineInRange("maximumChunksPerPlayer",9,1,81);
         OFFLINE_LOADING=b.define("allowOfflineLoading",false);
+        b.pop().push("wardLamps");
+        WARD_RADIUS=b.comment("Spherical protection radius. Only natural, chunk-generation, patrol and reinforcement spawns are blocked.").defineInRange("radius",64,1,128);
+        WARD_CAPACITY=amount(b,"capacity",200);
+        WARD_RATE=amount(b,"inputPerSecond",100);
+        WARD_UPKEEP=amount(b,"aetherPerSecond",2);
+        b.pop().push("amethystReceiver");
+        AMETHYST_RECEIVER_RANGE=b.defineInRange("range",16,1,128);
+        AMETHYST_RECEIVER_RATE=amount(b,"deliveryPerSecond",50);
         b.pop();SPEC=b.build();
     }
     private EnergyConfig() {}

@@ -325,6 +325,40 @@ public final class EditorGameTests {
         helper.succeed();
     }
 
+    @GameTest(template="empty")
+    public static void jsonImportExchangesMaterialsAtomically(GameTestHelper h){
+        var level=h.getLevel();var pos=h.absolutePos(new BlockPos(1,1,1));
+        level.setBlockAndUpdate(pos,ModContent.WRITING_TABLE.get().defaultBlockState());
+        var p=FakePlayerFactory.get(level,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"JsonImporter"));
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);p.setPos(pos.getX()+.5,pos.getY()+1,pos.getZ()+.5);
+        var menu=new WritingMenu(49,p.getInventory(),pos);p.containerMenu=menu;
+        try{
+            var original=SpellDocument.create("root/instant");original.insert(original.root.id,"trigger_type",0,"trigger/self_pos");original.insert(original.root.id,"action",0,"action/sound");
+            menu.getSlot(0).set(SpellCoreItem.write(original,SpellCompiler.compile(original,level.registryAccess())));
+            var imported=SpellDocument.create("root/instant");imported.insert(imported.root.id,"trigger_type",0,"trigger/self_pos");
+            var list=imported.insert(imported.root.id,"action",0,"action/list");imported.insert(list.id,"children",0,"action/sound");imported.insert(list.id,"children",1,"action/sound");
+            var listItem=ModContent.NODES.get("action/list").get();var soundItem=ModContent.NODES.get("action/sound").get();
+            p.getInventory().setItem(0,new ItemStack(listItem));long revision=menu.revision();String before=menu.document().toJson();
+            menu.importJson(revision,imported.toJson());
+            h.assertTrue(menu.revision()==revision&&menu.document().toJson().equals(before)&&p.getInventory().getItem(0).is(listItem),"Missing gems must not change the core or consume any materials");
+            p.getInventory().setItem(1,new ItemStack(soundItem));menu.importJson(menu.revision(),imported.toJson());
+            h.assertTrue(menu.complete()&&menu.document().nodes().size()==5&&p.getInventory().getItem(0).isEmpty()&&p.getInventory().getItem(1).isEmpty(),"Import must consume exactly the additional gems and compile the spell");
+            menu.importJson(revision,original.toJson());h.assertTrue(menu.document().nodes().size()==5,"Stale imports must not overwrite the assembly");
+            menu.importJson(menu.revision(),original.toJson());
+            h.assertTrue(p.getInventory().countItem(listItem)==1&&p.getInventory().countItem(soundItem)==1,"Removed gems must return exactly once");
+            menu.importJson(menu.revision(),original.toJson());h.assertTrue(p.getInventory().countItem(soundItem)==1,"Reimporting identical structure must not duplicate gems");
+            before=menu.document().toJson();revision=menu.revision();menu.importJson(revision,"{invalid");
+            h.assertTrue(menu.revision()==revision&&menu.document().toJson().equals(before),"Malformed JSON must retain the existing core");
+            menu.importJson(revision,SpellDocument.create("root/charge").toJson());h.assertTrue(menu.revision()==revision,"Import cannot replace the root item kind");
+            menu.importJson(menu.revision(),imported.toJson());
+            for(int i=0;i<p.getInventory().items.size();i++)p.getInventory().items.set(i,new ItemStack(net.minecraft.world.item.Items.STONE,64));
+            p.getInventory().offhand.set(0,new ItemStack(net.minecraft.world.item.Items.STONE,64));
+            revision=menu.revision();menu.importJson(revision,original.toJson());
+            h.assertTrue(menu.revision()==revision&&menu.document().nodes().size()==5&&p.getInventory().countItem(listItem)==0,"A full inventory must reject refunds without changing the assembly");
+        }finally{menu.removed(p);p.containerMenu=p.inventoryMenu;}
+        h.succeed();
+    }
+
     private static JsonObject command(String operation) {
         var command = new JsonObject(); command.addProperty("op", operation); return command;
     }

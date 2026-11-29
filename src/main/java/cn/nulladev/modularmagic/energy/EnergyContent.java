@@ -18,12 +18,14 @@ public final class EnergyContent {
         ULTIMATE_TANK("ultimate_aether_tank"), CREATIVE_TANK("creative_aether_tank"),
         CONDENSER("aether_condenser"), CRYSTAL_CHAMBER("aether_crystallization_chamber"),
         EMITTER("aether_emitter"), EXPANDED_EMITTER("expanded_aether_emitter"), ULTIMATE_EMITTER("ultimate_aether_emitter"), CREATIVE_EMITTER("creative_aether_emitter"), CREATIVE("creative_aether_generator"),
-        RESONATOR("aether_resonator"), ANCHOR("personal_aether_anchor"), WORLD_ANCHOR("world_anchor");
+        RESONATOR("aether_resonator"), ANCHOR("personal_aether_anchor"), WORLD_ANCHOR("world_anchor"),
+        MONSTER_LAMP("monster_ward_lamp"), CREATURE_LAMP("creature_ward_lamp");
         public final String id;
         Kind(String id) { this.id = id; }
         public boolean tank() { return this == TANK || this == EXPANDED_TANK || this == ULTIMATE_TANK || this == CREATIVE_TANK; }
         public boolean emitter() { return this == EMITTER || this == EXPANDED_EMITTER || this == ULTIMATE_EMITTER || this == CREATIVE_EMITTER; }
         public boolean infinite() { return this==CREATIVE||this==CREATIVE_TANK||this==CREATIVE_EMITTER; }
+        public boolean wardLamp() { return this==MONSTER_LAMP||this==CREATURE_LAMP; }
         public Rarity rarity() {
             if(infinite())return Rarity.EPIC;
             if(this==ULTIMATE_TANK||this==ULTIMATE_EMITTER||this==CRYSTAL_CHAMBER)return Rarity.RARE;
@@ -44,11 +46,12 @@ public final class EnergyContent {
     public static final DeferredItem<AetherShardItem> CRYSTAL = ITEM_REG.register("crystalline_aether_shard", () -> new AetherShardItem(true));
     public static final DeferredItem<EnergyLinkItem> LINK = ITEM_REG.register("aether_tuner", () -> new EnergyLinkItem(false));
     public static final DeferredItem<EnergyLinkItem> RECEIVER = ITEM_REG.register("aether_receiver", () -> new EnergyLinkItem(true));
+    public static final DeferredItem<EnergyLinkItem> AMETHYST_RECEIVER = ITEM_REG.register("amethyst_aether_receiver", () -> new EnergyLinkItem(true,true));
     public static final DeferredItem<Item> CROSS_LENS = ITEM_REG.register("interdimensional_lens", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
     static {
         for (Kind kind : Kind.values()) {
             var block = BLOCK_REG.register(kind.id, () -> new EnergyBlock(kind,
-                    BlockBehaviour.Properties.of().strength(2.5F).sound(SoundType.COPPER).noOcclusion().forceSolidOn().lightLevel(s -> s.getValue(EnergyBlock.ACTIVE) ? 8 : 0)));
+                    BlockBehaviour.Properties.of().strength(2.5F).sound(SoundType.COPPER).noOcclusion().forceSolidOn().lightLevel(s -> s.getValue(EnergyBlock.ACTIVE) ? (kind.wardLamp()?15:8) : 0)));
             BLOCKS.put(kind, block);
             ITEMS.put(kind, ITEM_REG.register(kind.id, () -> kind==Kind.GENERATOR?new cn.nulladev.modularmagic.generator.GeneratorItem(block.get()):new BlockItem(block.get(), new Item.Properties().stacksTo(1).rarity(kind.rarity()))));
         }

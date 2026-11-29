@@ -27,8 +27,8 @@ public final class EnergyWorld {
         helper.getEntityTickets().keySet().forEach(helper::removeAllTickets);
     });
     public static void registerTickets(RegisterTicketControllersEvent event) { event.register(TICKETS); }
-    public static void add(ServerLevel level,BlockPos pos) { LOADED.computeIfAbsent(level,k->new LinkedHashSet<>()).add(pos.immutable()); }
-    public static void remove(ServerLevel level,BlockPos pos) { var set=LOADED.get(level);if(set!=null)set.remove(pos); }
+    public static void add(ServerLevel level,BlockPos pos) { LOADED.computeIfAbsent(level,k->new LinkedHashSet<>()).add(pos.immutable());SpawnWard.add(level,pos); }
+    public static void remove(ServerLevel level,BlockPos pos) { var set=LOADED.get(level);if(set!=null)set.remove(pos);SpawnWard.remove(level,pos); }
     public static EnergyBlockEntity device(ServerLevel level,BlockPos pos) {
         return pos!=null&&level.hasChunkAt(pos)&&level.getBlockEntity(pos) instanceof EnergyBlockEntity be?be:null;
     }
@@ -60,9 +60,9 @@ public final class EnergyWorld {
         if(!(event.getLevel() instanceof ServerLevel level)||level.getGameTime()%5!=0)return;
         var devices=devices(level);
         for(var source:devices) {
-            if(source.outputPaused)continue;
+            if(source.paused())continue;
             var kind=source.kind();
-            if(kind.emitter()||kind==EnergyContent.Kind.CONDENSER||kind==EnergyContent.Kind.CRYSTAL_CHAMBER||kind==EnergyContent.Kind.RESONATOR||kind==EnergyContent.Kind.ANCHOR||kind==EnergyContent.Kind.WORLD_ANCHOR)continue;
+            if(kind.wardLamp()||kind.emitter()||kind==EnergyContent.Kind.CONDENSER||kind==EnergyContent.Kind.CRYSTAL_CHAMBER||kind==EnergyContent.Kind.RESONATOR||kind==EnergyContent.Kind.ANCHOR||kind==EnergyContent.Kind.WORLD_ANCHOR)continue;
             // Production feeds any adjacent receiver; storage only feeds appliances, avoiding tank-to-tank oscillation.
             int start=(int)((level.getGameTime()/5)%6);
             for(int i=0;i<6;i++) {
@@ -88,17 +88,29 @@ public final class EnergyWorld {
     }
     @SubscribeEvent public static void playerTick(PlayerTickEvent.Post event) {
         if(!(event.getEntity() instanceof ServerPlayer player)||player.level().getGameTime()%5!=0)return;
+        supplyPlayer(player);
+    }
+    /** One shared receiver/rate per player, regardless of how many receivers are carried. */
+    public static ItemStack carriedReceiver(net.minecraft.world.entity.player.Player player){
         ItemStack receiver=ItemStack.EMPTY;
-        for(var list:List.of(player.getInventory().items,player.getInventory().offhand))for(var stack:list)if(stack.is(EnergyContent.RECEIVER.get())&&receiver.isEmpty())receiver=stack;
+        for(var list:List.of(player.getInventory().items,player.getInventory().offhand))for(var stack:list){
+            if(stack.is(EnergyContent.RECEIVER.get())&&EnergyLinkItem.data(stack).hasUUID("Device"))return stack;
+            if(stack.is(EnergyContent.AMETHYST_RECEIVER.get())&&receiver.isEmpty())receiver=stack;
+        }
+        return receiver;
+    }
+    public static void supplyPlayer(ServerPlayer player){
+        var receiver=carriedReceiver(player);
         if(receiver.isEmpty())return;
+        boolean automatic=receiver.is(EnergyContent.AMETHYST_RECEIVER.get());
         var data=EnergyLinkItem.data(receiver);int channel=data.getInt("Channel");
         var local=devices(player.serverLevel()).stream().filter(be->be.kind()==EnergyContent.Kind.RESONATOR&&be.resonanceEnabled()&&!be.paused()
-                &&data.hasUUID("Network")&&data.getUUID("Network").equals(ResonanceNetwork.root(be))
-                &&be.owner!=null&&be.owner.equals(player.getUUID())&&be.channel==channel&&be.energy>0
-                &&be.getBlockPos().distToCenterSqr(player.position())<=be.resonanceRange()*be.resonanceRange())
+                &&(automatic?ResonanceNetwork.root(be)!=null:data.hasUUID("Network")&&data.getUUID("Network").equals(ResonanceNetwork.root(be)))
+                &&be.owner!=null&&be.owner.equals(player.getUUID())&&(automatic||be.channel==channel)&&be.energy>0
+                &&be.getBlockPos().distToCenterSqr(player.position())<=Math.pow(automatic?Math.min(be.resonanceRange(),EnergyConfig.AMETHYST_RECEIVER_RANGE.get()):be.resonanceRange(),2))
                 .max(Comparator.comparingLong(be->EnergyMath.delivered(be.extract(Long.MAX_VALUE,true),be.resonanceEfficiency(Math.sqrt(be.getBlockPos().distToCenterSqr(player.position())))))).orElse(null);
         EnergyBlockEntity source=local;double efficiency=local==null?1:local.resonanceEfficiency(Math.sqrt(local.getBlockPos().distToCenterSqr(player.position())));
-        if(source==null&&data.hasUUID("Device")) {
+        if(!automatic&&source==null&&data.hasUUID("Device")) {
             var dim=ResourceLocation.tryParse(data.getString("Dimension"));
             var sourceLevel=dim==null?null:player.getServer().getLevel(ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,dim));
             var be=sourceLevel==null?null:device(sourceLevel,BlockPos.of(data.getLong("Position")));
@@ -110,7 +122,9 @@ public final class EnergyWorld {
         long delivered=0;
         if(source!=null&&efficiency>0) {
             for(var list:List.of(player.getInventory().items,player.getInventory().offhand))for(var stack:list)if(stack.getItem() instanceof ManaStorage)ManaEscrow.get(player.getServer()).claim(stack);
-            long maxRate=EnergyMath.quarterUnits(local==null?EnergyConfig.PLAYER_RATE.get():source.resonanceBandwidth(),player.level().getGameTime()/5);
+            long rate=local==null?EnergyConfig.PLAYER_RATE.get():source.resonanceBandwidth();
+            if(automatic)rate=Math.min(rate,EnergyConfig.AMETHYST_RECEIVER_RATE.get());
+            long maxRate=EnergyMath.quarterUnits(rate,player.level().getGameTime()/5);
             long available=source.extract(Long.MAX_VALUE,true);
             long possible=Math.min(maxRate,EnergyMath.delivered(available,efficiency));
             long accepted=charge(player,possible,true),cost=EnergyMath.sourceCost(accepted,efficiency);
@@ -155,7 +169,7 @@ public final class EnergyWorld {
         boolean allowed=online||EnergyConfig.OFFLINE_LOADING.get()||level.getGameTime()-be.offlineSince<EnergyConfig.LOADER_OFFLINE_TICKS.get();
         int chunks=be.loaderRadius==0?1:9;
         long fee=EnergyMath.quarterUnits((long)chunks*EnergyConfig.LOADER_RATE.get(),level.getGameTime()/5);
-        if(!be.loaderEnabled||be.owner==null||!allowed||be.energy<fee||be.outputPaused) { release(be);return; }
+        if(!be.loaderEnabled||be.owner==null||!allowed||be.energy<fee||be.paused()) { release(be);return; }
         if(be.appliedRadius!=be.loaderRadius) {
             release(be);
             int already=0;

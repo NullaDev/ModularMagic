@@ -1,7 +1,7 @@
 {
   "name": "Light That Mends Matter",
   "icon": "minecraft:experience_bottle",
-  "category": "modularmagic:energy",
+  "category": "modularmagic:misc",
   "pages": [
     {
       "type": "patchouli:text",

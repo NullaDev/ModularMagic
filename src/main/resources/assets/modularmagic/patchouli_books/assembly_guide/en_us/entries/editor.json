@@ -23,6 +23,11 @@
       "title": "References and expressions",
       "type": "patchouli:text",
       "text": "Sample icons, blocks and potion effects using reference slots: left-click with the relevant item on your cursor without consuming it; right-click to clear.$(br2)Text fields accept expressions, IDs or the requested JSON. Variables must be in scope; optional fields may be empty."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Assembly Copies",
+      "text": "The JSON page above the writing canvas can copy an assembly to the clipboard for safekeeping or sharing. Paste a copy to import it into a matching core.$(br2)A copy preserves the pattern, not the gems. Missing nodes must be supplied from inventory; excess nodes are returned. If gems or inventory space are missing, the original assembly remains. Unfinished drafts can be copied as well."
     }
   ]
 }

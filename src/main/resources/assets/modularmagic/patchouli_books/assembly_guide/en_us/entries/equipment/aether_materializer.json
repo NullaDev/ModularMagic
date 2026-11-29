@@ -1,12 +1,17 @@
 {
   "name": "Aether Former",
   "icon": "modularmagic:aether_materializer",
-  "category": "modularmagic:equipment",
+  "category": "modularmagic:mimics",
   "pages": [
     {
       "type": "patchouli:spotlight",
       "item": "modularmagic:aether_materializer",
-      "text": "Link an aether supply and insert a filled sample to make one real item per cycle. Supply empty buckets for bucketed materials. A hopper below can take products."
+      "text": "The mimic remembers a material even when my hands are empty. I gave that pattern a place to settle and brought aether to it; before long, real materials began to gather beside it.$(br2)Place a shaped mimic in the materializer and supply aether. Each act of forming spends aether, while the mimic remains."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Gathering What Takes Form",
+      "text": "A hopper below can carry the finished materials into a chest. When aether is scarce or the output is full, the pattern rests until there is room to continue.$(br2)Water, lava and powder snow need a vessel to leave the device: keep empty buckets in its bucket slot."
     },
     {
       "type": "patchouli:crafting",

@@ -57,8 +57,8 @@ const axe=root+'/data/minecraft/tags/block/mineable/axe.json',at=fs.existsSync(a
 const behavior={
 water:['取走工作范围内的水源。流水不能供能。可以让邻近水源重新补足空位。','Consumes water sources in its field, leaving flowing water alone. Neighboring sources can refill the space.'],
 stone:['消去圆石、石头或玄武岩。不同岩石留下的以太略有不同。','Removes cobblestone, stone or basalt. Each leaves a different amount of aether.'],
-lava:['取走岩浆源，或清空盛满岩浆的炼药锅。流动岩浆不计。','Consumes a lava source or empties a lava cauldron. Flowing lava does not count.'],
-equipment:['先用调谐器点选装置，再右键范围内的盔甲架。每次取走一件装备；破损装备按剩余耐久折算，附魔不会增加产能。不会收走展示框或其他容器中的物品。','Select this device with a tuner, then right-click an armor stand in its field. Each cycle consumes one piece of worn armor. Worn durability reduces its yield; enchantments add nothing.'],
+lava:['只抽取向下滴水石尖端下、滴落路径畅通的满岩浆锅，保留空锅与滴水石，默认范围 8×8×4。','Drains only full lava cauldrons beneath downward dripstone tips with a clear drip path. Leaves the cauldron and dripstone intact; default area 8×8×4.'],
+equipment:['自动收取默认 6×6×4 范围内任意盔甲架上的护甲，无需绑定。按剩余耐久折算，任意附魔统一增加默认 10% 产出，不按种类、等级或数量叠加。不接受下界合金护甲和海龟壳。','Automatically consumes armor from any armor stand in its default 6×6×4 area, without binding. Remaining durability scales yield; any enchantment adds a default 10%, independent of type, level or count. Netherite armor and turtle helmets are rejected.'],
 snow:['每轮清空所在区块、装置下方一格至上方两格内的积雪，按实际层数产能。新放置后也要等完整一轮。把雪傀儡送往不同位置，才能铺满雪场。','Each cycle clears snow layers in its own chunk, from one block below to two above. Output follows the number of layers removed. Freshly placed devices wait a full cycle too. Move snow golems around to cover the field.'],
 wool:['取走成年、尚未剪毛的羊身上的毛被，不掉落羊毛。羊仍留在原处，吃草后可以再次供能。','Consumes the fleece of adult, unsheared sheep without dropping wool. The sheep remains and can regrow its fleece by eating grass.'],
 fire:['熄灭普通火焰。灵魂火不参与这种逆转。','Extinguishes ordinary fire. Soul fire does not follow this rule.'],
@@ -73,7 +73,7 @@ rails:['捡取地上的四种铁轨掉落物。每根只留下少量以太，适
 amethyst:['将长在紫水晶母岩上的完整晶簇退回大型晶芽，不掉落碎片。','Returns a full cluster attached to budding amethyst to a large bud without dropping shards.'],
 chorus:['把停止生长的紫颂花退回幼花，让它重新有机会继续生长。','Returns an exhausted chorus flower to its young state so it can grow again.'],
 mushrooms:['同时取走一朵红蘑菇和一朵棕蘑菇。只有一种时不会工作。','Consumes one red and one brown mushroom together. A single color is insufficient.'],
-music:['用调谐器点选装置，再点选范围内的唱片机，最多绑定四台；再次点选可取消。每轮吞掉一张原版唱片，而不是只听一遍。新放置后也要先等待。','Select the device with a tuner, then select up to four jukeboxes in its field. Select again to unbind. Each cycle consumes a vanilla disc permanently. Fresh devices wait a full cycle.'],
+music:['自动查找默认 6×6×4 范围内的所有唱片机，无需绑定；每轮永久消耗其中一张原版唱片。新放置后也要先等待。','Automatically searches all jukeboxes in its default 6×6×4 area without binding. Each cycle permanently consumes one vanilla disc. Fresh devices wait a full cycle.'],
 egg:['捡取范围内掉落的鸡蛋。无需让装置接触产蛋的鸡。','Collects dropped eggs in its field; it does not need to touch the chickens.'],
 curing:['给附近的僵尸村民施加虚弱，并丢下普通金苹果。装置会认领一只目标，沿用治愈过程吸收以太；结束时治愈失败，目标仍是同一只僵尸村民。下一轮需要重新施加虚弱。','Weaken a nearby zombie villager and drop an ordinary golden apple. The device claims one target and draws on its cure. The cure fails at completion, leaving the same zombie villager. Apply weakness again for the next cycle.'],
 tnt:['只吸收已经点燃、进入范围的 TNT 实体。冷却、暂停或缓存装不下时不会替你解除引信！新放置也需等待。让红石控制点火间隔，并预留逃逸与排空的时间。','Only absorbs primed TNT entities that enter its field. Cooldown, pause or a full buffer will NOT stop the fuse! Fresh devices wait too. Time the igniter with redstone and allow room for escape and output.']};
